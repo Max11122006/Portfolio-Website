@@ -106,18 +106,22 @@ export function DemoLayout({ controls, children, note }: { controls: ReactNode; 
   );
 }
 
-/** Tracks an element's width, so charts can draw text at its real size. */
-export function useWidth<T extends HTMLElement>(initial = 640) {
+/** Tracks an element's size, so charts can draw text at its real size. */
+export function useSize<T extends HTMLElement>(initial = 640) {
   const ref = useRef<T>(null);
   const [width, setWidth] = useState(initial);
+  const [height, setHeight] = useState(initial);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+    const observer = new ResizeObserver(([entry]) => {
+      setWidth(Math.max(240, Math.round(entry.contentRect.width)));
+      setHeight(Math.round(entry.contentRect.height));
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return [ref, width] as const;
+  return [ref, width, height] as const;
 }
 
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LAND_PATH } from "@/lib/demos/land-path";
-import { DemoLayout, Options, Readout, prefersReducedMotion, useWidth } from "./controls";
+import { DemoLayout, Options, Readout, prefersReducedMotion, useSize } from "./controls";
 
 /** Main tanker routes, simplified from Crude Flow, as [longitude, latitude]. */
 const LANES: [number, number][][] = [
@@ -193,7 +193,7 @@ function draw(canvas: HTMLCanvasElement, land: Path2D, sim: Sim, remembers: bool
 }
 
 export default function Tankers() {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const height = Math.max(260, Math.round(width * 0.47));
   const canvas = useRef<HTMLCanvasElement>(null);
   const sim = useRef<Sim>({ time: 0, ships: makeShips(), log: [] });

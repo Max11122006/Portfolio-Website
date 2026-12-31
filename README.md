@@ -20,7 +20,7 @@ The source for [maxdubowski.com](https://www.maxdubowski.com): projects, experie
 ## Highlights
 
 - **Split-flap departures board**: only the tiles that change turn over, and it stays still if you prefer reduced motion
-- **Seven demos**: a finite element beam solver, my beam test rig, a tanker map, a fuel detour calculator, a meet-up finder, a month of storm data and a board you can type on
+- **Seven demos**: a finite element beam solver, my beam test rig, a tanker map, a petrol price map, a meet-up finder, a month of storm data and a board you can type on
 - **Tested maths**: the demo calculations are plain TypeScript in `src/lib/demos`, checked against textbook formulas and the original projects
 - **Contact and CV**: a contact form that sends through Resend, and a PDF download
 

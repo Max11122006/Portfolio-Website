@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RIG, correctedModulus, mean } from "@/lib/demos/beam-rig";
-import { DemoLayout, INK, Readout, Slider, useWidth } from "./controls";
+import { DemoLayout, INK, Readout, Slider, useSize } from "./controls";
 
 const LAST = RIG.servo.length - 1;
 const REST = 130;
@@ -123,7 +123,7 @@ function StiffnessPlot({ width, shown, hidden }: { width: number; shown: number;
 }
 
 export default function BeamRig() {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [hidden, setHidden] = useState(0);
   const [step, setStep] = useState(LAST);
   const [running, setRunning] = useState(false);

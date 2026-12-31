@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { solveBeam } from "./beam.ts";
 import { RIG, correctedModulus, mean } from "./beam-rig.ts";
-import { worthIt } from "./fuel.ts";
+import { pinTone, worthIt } from "./fuel.ts";
 import { bestSlots } from "./meetup.ts";
 
 const near = (actual: number, expected: number, tolerance = 1e-6) =>
@@ -72,6 +72,19 @@ test("fuel: a nearer station never costs a detour", () => {
   const r = worthIt({ essoPrice: 145, cardDiscount: 10, altPrice: 136, essoMiles: 3, altMiles: 1, mpg: 35, litres: 25 });
   assert.equal(r.detourCost, 0);
   assert.equal(r.worthIt, false);
+});
+
+test("fuel: the saving runs out exactly at the break-even distance", () => {
+  const input = { essoPrice: 145.9, cardDiscount: 10, altPrice: 131.9, essoMiles: 1.2, altMiles: 3, mpg: 35, litres: 25 };
+  const { breakEvenMiles, essoEffective } = worthIt(input);
+  const there = worthIt({ ...input, altMiles: breakEvenMiles });
+  assert.ok(Math.abs(there.netSaving) < 1e-9);
+  near(there.effectivePrice, essoEffective);
+  assert.equal(worthIt({ ...input, altPrice: 140 }).breakEvenMiles, 0);
+});
+
+test("fuel: pins use the app's 1p and 3p thresholds", () => {
+  assert.deepEqual([134, 135, 137, 137.1].map((price) => pinTone(price, 134)), ["green", "green", "amber", "red"]);
 });
 
 test("meet-up finder: agrees with the smoke test in the Friendly repo", () => {

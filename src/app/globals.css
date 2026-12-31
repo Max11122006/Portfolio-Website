@@ -396,16 +396,15 @@ section[id], #main-content {
 }
 
 .pcb-tab {
-  position: relative;
-  min-height: 44px;
+  display: flex;
+  min-height: 60px;
+  flex-direction: column;
+  justify-content: center;
   cursor: pointer;
   border: 1px solid rgb(212 149 106 / 45%);
-  border-radius: 6px;
-  padding: 8px 14px;
+  border-radius: 8px;
+  padding: 9px 12px;
   background: #173a25;
-  color: #e9e5da;
-  font-size: 14px;
-  font-weight: 600;
   text-align: left;
   transition: background-color 150ms, border-color 150ms;
 }
@@ -415,8 +414,20 @@ section[id], #main-content {
 .pcb-tab[aria-selected="true"] {
   border-color: #ffbb33;
   background: #111;
-  color: #ffbb33;
+  box-shadow: inset 0 0 0 1px #ffbb33;
 }
+
+.pcb-tab[aria-selected="true"] > :first-child { color: #ffbb33; }
+
+/* The plate and the demo below it read as one card. */
+.bench-plate {
+  border-radius: 12px 12px 0 0;
+  background: #f5f5f0;
+  color: var(--color-foreground);
+}
+
+.bench-plate + .demo { border-top: 0; border-radius: 0 0 12px 12px; }
+.pcb .bench-plate a:focus-visible { outline-color: var(--color-accent); }
 
 /* ===== DEMO CONTROLS ===== */
 
@@ -491,6 +502,151 @@ section[id], #main-content {
   background: var(--color-foreground);
   color: #fff;
 }
+
+/* ===== FUELTRACKER DEMO ===== */
+
+.fuel {
+  border-color: #000;
+  background: #1d1e1f;
+  color: #f5f5f7;
+}
+
+.fuel :where(button, input):focus-visible { outline-color: #fff; }
+
+.fuel-label {
+  color: #fff;
+  text-shadow: 0 0 3px #15181a, 0 0 3px #15181a, 0 1px 4px #15181a;
+}
+
+.fuel-ring-text {
+  fill: #a5f7bd;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The tip of the bubble sits on the station's spot. */
+.fuel-pin {
+  position: absolute;
+  display: flex;
+  min-width: 48px;
+  min-height: 44px;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  transform: translate(-50%, -100%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.fuel-pin:active { cursor: grabbing; }
+
+.fuel-bubble {
+  position: relative;
+  border-radius: 7px;
+  padding: 4px 8px;
+  background: var(--pin);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  transform-origin: 50% 32px;
+  transition: transform 150ms;
+}
+
+.fuel-bubble::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  border: 6px solid transparent;
+  border-top-color: var(--pin);
+  border-bottom: 0;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.fuel-pin[aria-pressed="true"] .fuel-bubble {
+  outline: 2px solid #fff;
+  transform: scale(1.2);
+}
+
+.fuel-step {
+  width: 40px;
+  height: 36px;
+  cursor: pointer;
+  border-radius: 8px;
+  background: #3a3b3e;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.fuel-step:hover { background: #4a4b4f; }
+
+.fuel-gauge {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+
+.fuel-gauge::-webkit-slider-runnable-track {
+  height: 20px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #ff453b, #ff9f0a 30%, #ffd60a 55%, #32d363);
+}
+
+.fuel-gauge::-moz-range-track {
+  height: 20px;
+  border-radius: 6px;
+  background: linear-gradient(to right, #ff453b, #ff9f0a 30%, #ffd60a 55%, #32d363);
+}
+
+.fuel-gauge::-webkit-slider-thumb {
+  width: 10px;
+  height: 32px;
+  margin-top: -6px;
+  appearance: none;
+  border: 2px solid #1d1e1f;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.fuel-gauge::-moz-range-thumb {
+  width: 6px;
+  height: 28px;
+  border: 2px solid #1d1e1f;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.fuel-switch {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  flex-shrink: 0;
+  cursor: pointer;
+  border-radius: 16px;
+  background: #6b6d72;
+  transition: background-color 150ms;
+}
+
+.fuel-switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform 150ms;
+}
+
+.fuel-switch[aria-checked="true"] { background: #32d363; }
+.fuel-switch[aria-checked="true"]::after { transform: translateX(20px); }
 
 /* ===== SCROLL MOTION ===== */
 

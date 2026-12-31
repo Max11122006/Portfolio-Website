@@ -1,91 +1,308 @@
 "use client";
 
-import { useState } from "react";
-import FlapText from "@/components/board/FlapText";
-import { worthIt } from "@/lib/demos/fuel";
-import type { FuelInput } from "@/lib/demos/fuel";
-import { DemoLayout, INK, Slider } from "./controls";
+import { useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
+import { pinTone, worthIt } from "@/lib/demos/fuel";
+import type { FuelResult } from "@/lib/demos/fuel";
+import { useSize } from "./controls";
+import FuelMap from "./FuelMap";
 
-const START: FuelInput = { essoPrice: 145.9, cardDiscount: 10, altPrice: 131.9, essoMiles: 1, altMiles: 3, mpg: 35, litres: 25 };
-const LITRES_PER_GALLON = 4.54609;
+type StationId = "esso" | "supermarket" | "ring-road" | "village";
+/** Miles east and south of the car. */
+type Point = { x: number; y: number };
+
+const STATIONS: { id: StationId; name: string; price: number; at: Point }[] = [
+  { id: "esso", name: "Esso", price: 145.9, at: { x: 1.09, y: -0.5 } },
+  { id: "supermarket", name: "Supermarket", price: 131.9, at: { x: -2.6, y: -1.87 } },
+  { id: "ring-road", name: "Ring road", price: 130.9, at: { x: 3.9, y: -2.97 } },
+  { id: "village", name: "Village garage", price: 138.9, at: { x: -3, y: 1 } },
+];
+
+const TANK_LITRES = 50;
+const REACH = 5;
+/** Room above the map's circle for the verdict. */
+const TOP = 92;
+const TONES = { green: "#32d363", amber: "#ffc200", red: "#ff7a70", blue: "#0b6bd8" };
+const GAUGE = ["Empty", "⅛", "¼", "⅜", "½", "⅝", "¾", "⅞"];
+const MOVES: Record<string, Point> = {
+  ArrowLeft: { x: -0.25, y: 0 },
+  ArrowRight: { x: 0.25, y: 0 },
+  ArrowUp: { x: 0, y: -0.25 },
+  ArrowDown: { x: 0, y: 0.25 },
+};
+
+const byId = <T,>(pick: (station: (typeof STATIONS)[number]) => T) =>
+  Object.fromEntries(STATIONS.map((station) => [station.id, pick(station)])) as Record<StationId, T>;
 
 const money = (pence: number) => {
   const rounded = Math.round(Math.abs(pence));
   return rounded < 100 ? `${rounded}p` : `£${(rounded / 100).toFixed(2)}`;
 };
-const pence = (value: number) => `${value.toFixed(1)}p`;
-const miles = (value: number) => `${value} ${value === 1 ? "mile" : "miles"}`;
+const miles = (value: number) => `${value.toFixed(1)} mi`;
+const distance = ({ x, y }: Point) => Math.hypot(x, y);
 
-function Bar({ label, value, largest, color }: { label: string; value: number; largest: number; color: string }) {
+/** Keeps a station on the map and off the car. */
+function hold({ x, y }: Point): Point {
+  const far = Math.hypot(x, y) || 1;
+  const scale = Math.min(REACH, Math.max(0.4, far)) / far;
+  return { x: x * scale, y: y * scale };
+}
+
+function Stepper({ label, value, onStep }: { label: string; value: string; onStep: (by: number) => void }) {
   return (
-    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1.5 text-sm">
-      <p className="text-muted">{label}</p>
-      <p className="font-semibold tabular-nums">{value < 0 ? `−${money(value)}` : money(value)}</p>
-      <div className="col-span-2 h-3 rounded-r bg-surface-alt">
-        <div
-          className="h-full rounded-r transition-[width] duration-200"
-          style={{ width: `${largest > 0 ? (Math.max(0, value) / largest) * 100 : 0}%`, background: color }}
-        />
-      </div>
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-[#b9bcc2]">{label}</span>
+      <span className="flex items-center gap-1">
+        <button type="button" className="fuel-step" aria-label={`Lower ${label.toLowerCase()}`} onClick={() => onStep(-1)}>
+          −
+        </button>
+        <output className="min-w-[4.5rem] text-center text-sm font-semibold tabular-nums">{value}</output>
+        <button type="button" className="fuel-step" aria-label={`Raise ${label.toLowerCase()}`} onClick={() => onStep(1)}>
+          +
+        </button>
+      </span>
+    </div>
+  );
+}
+
+function Line({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm">
+      <dt className="text-[#b9bcc2]">{label}</dt>
+      <dd className="font-semibold tabular-nums">{children}</dd>
     </div>
   );
 }
 
 export default function Fuel() {
-  const [input, setInput] = useState(START);
-  const set = (key: keyof FuelInput) => (value: number) => setInput((current) => ({ ...current, [key]: value }));
-  const result = worthIt(input);
-  const saving = Math.round(result.netSaving);
-  const winner = saving > 0 ? "Drive to the other" : "Stay with Esso";
-  const breakEven = result.grossSaving / (2 * (LITRES_PER_GALLON / input.mpg) * result.essoEffective);
-  const largest = Math.max(result.grossSaving, result.detourCost, 1);
+  const [ref, width, height] = useSize<HTMLDivElement>();
+  const [at, setAt] = useState(() => byId((station) => station.at));
+  const [prices, setPrices] = useState(() => byId((station) => station.price));
+  const [selected, setSelected] = useState<StationId>("supermarket");
+  const [level, setLevel] = useState(4);
+  const [card, setCard] = useState(true);
+  const [mpg, setMpg] = useState(35);
+  const grab = useRef<Point | null>(null);
+
+  const litres = TANK_LITRES * (1 - level / 8);
+  const cardDiscount = card ? 10 : 0;
+  const results = byId(({ id }) =>
+    worthIt({
+      essoPrice: prices.esso,
+      cardDiscount,
+      altPrice: prices[id],
+      essoMiles: distance(at.esso),
+      altMiles: distance(at[id]),
+      mpg,
+      litres,
+    })
+  );
+  const essoPrice = results.esso.essoEffective;
+  const best = STATIONS.filter(({ id }) => id !== "esso").reduce((a, b) =>
+    results[b.id].effectivePrice < results[a.id].effectivePrice ? b : a
+  );
+  const go = Math.round(results[best.id].netSaving) > 0;
+  const tone = (id: StationId) =>
+    id === "esso" ? "blue" : pinTone(results[id].effectivePrice, results[best.id].effectivePrice);
+
+  const scale = Math.max(12, Math.min(width - 44, height - TOP - 44) / (2 * REACH));
+  const centre = { x: width / 2, y: TOP + (height - TOP - 24) / 2 };
+
+  const move = (id: StationId, to: Point) => setAt((current) => ({ ...current, [id]: hold(to) }));
+  const toMiles = (event: PointerEvent): Point => {
+    const box = ref.current!.getBoundingClientRect();
+    return { x: (event.clientX - box.left - centre.x) / scale, y: (event.clientY - box.top - centre.y) / scale };
+  };
+
+  function onKeyDown(event: KeyboardEvent, id: StationId) {
+    const by = MOVES[event.key];
+    if (!by) return;
+    event.preventDefault();
+    setSelected(id);
+    move(id, { x: at[id].x + by.x, y: at[id].y + by.y });
+  }
 
   return (
-    <DemoLayout
-      controls={
-        <>
-          <Slider label="Esso price per litre" min={120} max={170} step={0.1} value={input.essoPrice} format={pence} onChange={set("essoPrice")} />
-          <Slider label="Fuel card discount" min={0} max={15} step={0.5} value={input.cardDiscount} format={pence} onChange={set("cardDiscount")} />
-          <Slider label="Other station’s price" min={120} max={170} step={0.1} value={input.altPrice} format={pence} onChange={set("altPrice")} />
-          <Slider label="Distance to Esso" min={0} max={10} step={0.5} value={input.essoMiles} format={miles} onChange={set("essoMiles")} />
-          <Slider label="Distance to the other" min={0} max={10} step={0.5} value={input.altMiles} format={miles} onChange={set("altMiles")} />
-          <Slider label="Litres to fill" min={5} max={50} value={input.litres} format={(v) => `${v} L`} onChange={set("litres")} />
-          <Slider label="Your car" min={15} max={70} value={input.mpg} format={(v) => `${v} mpg`} onChange={set("mpg")} />
-        </>
-      }
-      note="Example prices, not live ones. The formula is the one in the app: the saving at the pump, minus the extra fuel burned driving there and back."
-    >
-      <div className="flex h-full flex-col gap-6">
-        <div className="board px-3 py-4 sm:px-6 sm:py-5">
-          <div className="flex items-center justify-between">
-            <FlapText text="Esso + card" length={12} tone="grey" max="24px" inset="34px" across={18} />
-            <FlapText text={result.essoEffective.toFixed(1)} length={5} align="right" tone={saving > 0 ? "white" : "green"} max="24px" inset="34px" across={18} />
+    <div className="demo fuel">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div ref={ref} className="relative h-[440px] overflow-hidden sm:h-[540px] lg:h-auto lg:min-h-[600px]">
+          <FuelMap
+            width={width}
+            height={height}
+            centre={centre}
+            scale={scale}
+            target={at[selected]}
+            breakEven={selected === "esso" ? 0 : results[selected].breakEvenMiles}
+          />
+
+          <div aria-live="polite" className="absolute inset-x-3 top-3 z-20 rounded-xl bg-[#1d1e1f]/95 px-4 py-3 shadow-lg sm:left-4 sm:right-auto sm:top-4 sm:min-w-[340px]">
+            <p className="text-lg font-semibold leading-tight tracking-tight">{go ? `Go to ${best.name}` : "Stick with your Esso"}</p>
+            <p className={`mt-0.5 text-sm font-medium ${go ? "text-[#32d363]" : "text-[#b9bcc2]"}`}>
+              {go ? `You save ${money(results[best.id].netSaving)}, driving included` : "Nowhere here beats it once you count the drive"}
+            </p>
           </div>
-          <div className="mt-1.5 flex items-center justify-between">
-            <FlapText text="Other" length={12} tone="grey" max="24px" inset="34px" across={18} />
-            <FlapText text={input.altPrice.toFixed(1)} length={5} align="right" tone={saving > 0 ? "green" : "white"} max="24px" inset="34px" across={18} />
-          </div>
-          <div className="mt-4 border-t border-white/15 pt-4">
-            <FlapText text={winner} length={18} tone="amber" max="24px" inset="34px" />
+
+          <span
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 text-xs font-semibold"
+            style={{ left: centre.x, top: centre.y }}
+          >
+            <span className="block size-4 rounded-full border-[3px] border-white bg-[#0b6bd8] shadow-[0_0_0_6px_rgb(64_156_255/25%)]" />
+            <span className="fuel-label absolute right-full whitespace-nowrap top-1/2 mr-2.5 -translate-y-1/2">You</span>
+          </span>
+
+          {STATIONS.map(({ id, name }) => {
+            const price = id === "esso" ? essoPrice : results[id].effectivePrice;
+            const active = id === selected;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                aria-label={`${name}, ${price.toFixed(1)}p a litre with the drive, ${miles(distance(at[id]))} away. Arrow keys move it.`}
+                className="fuel-pin"
+                style={{ left: centre.x + at[id].x * scale, top: centre.y + at[id].y * scale, zIndex: active ? 12 : 11, "--pin": TONES[tone(id)] } as CSSProperties}
+                onClick={() => setSelected(id)}
+                onKeyDown={(event) => onKeyDown(event, id)}
+                onPointerDown={(event) => {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                  const from = toMiles(event);
+                  grab.current = { x: at[id].x - from.x, y: at[id].y - from.y };
+                  setSelected(id);
+                }}
+                onPointerMove={(event) => {
+                  if (!grab.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                  const to = toMiles(event);
+                  move(id, { x: to.x + grab.current.x, y: to.y + grab.current.y });
+                }}
+                onPointerUp={() => (grab.current = null)}
+                onPointerCancel={() => (grab.current = null)}
+              >
+                <span className={`fuel-bubble ${id === "esso" ? "text-white" : "text-[#111]"}`}>{Math.round(price)}p</span>
+                <span className="fuel-label absolute left-1/2 top-full whitespace-nowrap mt-0.5 -translate-x-1/2 text-xs font-semibold">{name}</span>
+              </button>
+            );
+          })}
+
+          <p className="fuel-label absolute inset-x-4 bottom-3 text-xs font-medium">Drag a pin to move it. Its price includes the drive.</p>
+        </div>
+
+        <div className="flex flex-col gap-3 bg-black p-3 sm:p-4">
+          <ul className="overflow-hidden rounded-xl bg-[#1d1e1f]">
+            {STATIONS.map(({ id, name }) => (
+              <li key={id} className="border-b border-white/10 last:border-0">
+                <Station
+                  id={id}
+                  name={name}
+                  open={id === selected}
+                  color={TONES[tone(id)]}
+                  price={prices[id]}
+                  away={distance(at[id])}
+                  result={results[id]}
+                  litres={litres}
+                  onOpen={() => setSelected(id)}
+                  onPrice={(by) => setPrices((current) => ({ ...current, [id]: Math.min(179.9, Math.max(110.9, current[id] + by)) }))}
+                />
+              </li>
+            ))}
+          </ul>
+
+          <div className="flex flex-1 flex-col justify-between gap-3 rounded-xl bg-[#1d1e1f] px-4 py-3.5">
+            <div>
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <label htmlFor="fuel-gauge" className="text-[#b9bcc2]">
+                  In the tank
+                </label>
+                <output htmlFor="fuel-gauge" className="font-semibold tabular-nums">
+                  {Math.round(litres)} L to fill up
+                </output>
+              </div>
+              <div className="mt-1 flex items-center gap-2.5 text-sm font-bold text-[#b9bcc2]">
+                <span aria-hidden="true">E</span>
+                <input
+                  id="fuel-gauge"
+                  type="range"
+                  className="fuel-gauge"
+                  min={0}
+                  max={8}
+                  value={level}
+                  aria-valuetext={GAUGE[level]}
+                  onChange={(event) => setLevel(Math.min(7, Number(event.target.value)))}
+                />
+                <span aria-hidden="true">F</span>
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span id="fuel-card" className="text-sm text-[#b9bcc2]">
+                Esso fuel card, 10p off
+              </span>
+              <button type="button" role="switch" aria-checked={card} aria-labelledby="fuel-card" className="fuel-switch" onClick={() => setCard(!card)} />
+            </div>
+            <Stepper label="Your car" value={`${mpg} mpg`} onStep={(by) => setMpg(Math.min(70, Math.max(15, mpg + by * 5)))} />
           </div>
         </div>
-        <p aria-live="polite" className="text-pretty text-xl font-semibold leading-snug tracking-tight">
-          {saving > 0
-            ? `The drive is worth it. You’d keep ${money(saving)}.`
-            : saving === 0
-              ? "It comes out even, so take the shorter drive."
-              : `Not worth the drive. You’d lose ${money(saving)}.`}
-        </p>
-        <div className="space-y-4">
-          <Bar label="Saved at the pump" value={result.grossSaving} largest={largest} color={INK.copper} />
-          <Bar label="Spent on the extra driving" value={result.detourCost} largest={largest} color={INK.blue} />
-        </div>
-        <p className="mt-auto leading-relaxed text-muted">
-          {result.grossSaving > 0
-            ? `At these prices, the other station is worth it up to ${breakEven.toFixed(1)} miles further than Esso.`
-            : "Esso is already the cheaper pump here, so no distance makes the other one worth it."}
-        </p>
       </div>
-    </DemoLayout>
+      <p className="border-t border-white/10 px-4 py-3 text-sm leading-relaxed text-[#b9bcc2] sm:px-6">
+        A made-up town with example prices, and a grey ring every mile. The sums, pin colours and straight-line distances work the way they do in the app.
+      </p>
+    </div>
+  );
+}
+
+function Station({
+  id,
+  name,
+  open,
+  color,
+  price,
+  away,
+  result,
+  litres,
+  onOpen,
+  onPrice,
+}: {
+  id: StationId;
+  name: string;
+  open: boolean;
+  color: string;
+  price: number;
+  away: number;
+  result: FuelResult;
+  litres: number;
+  onOpen: () => void;
+  onPrice: (by: number) => void;
+}) {
+  const esso = id === "esso";
+  const net = Math.round(result.netSaving);
+  const cost = (esso ? result.essoEffective : price) * litres;
+
+  return (
+    <div className="relative py-1 pl-4 pr-3">
+      <span aria-hidden="true" className="absolute inset-y-2.5 left-1.5 w-1 rounded-full" style={{ background: color }} />
+      <button type="button" aria-expanded={open} aria-controls={`fuel-${id}`} onClick={onOpen} className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 text-left">
+        <span>
+          <span className="block text-[15px] font-semibold leading-tight">{name}</span>
+          <span className="text-xs text-[#b9bcc2]">{miles(away)} away</span>
+        </span>
+        <span className="text-right">
+          <span className="block text-[15px] font-semibold leading-tight tabular-nums">£{(cost / 100).toFixed(2)}</span>
+          <span className={`text-xs font-medium ${esso ? "text-[#b9bcc2]" : net > 0 ? "text-[#32d363]" : "text-[#ff8a80]"}`}>
+            {esso ? "to fill" : net > 0 ? `Save ${money(net)}` : net === 0 ? "No saving" : `${money(net)} worse off`}
+          </span>
+        </span>
+      </button>
+      <div id={`fuel-${id}`} hidden={!open} className="pb-2.5">
+        <Stepper label="Pump price" value={`${price.toFixed(1)}p`} onStep={onPrice} />
+        {esso ? (
+          <p className="mt-1.5 text-sm leading-snug text-[#b9bcc2]">
+            {result.essoEffective < price ? `${result.essoEffective.toFixed(1)}p with your card. ` : ""}The others are measured against this.
+          </p>
+        ) : (
+          <dl className="mt-1.5 space-y-1.5">
+            <Line label={result.grossSaving >= 0 ? "Cheaper at the pump by" : "Dearer at the pump by"}>{money(result.grossSaving)}</Line>
+            <Line label="Fuel for the extra drive">{money(result.detourCost)}</Line>
+          </dl>
+        )}
+      </div>
+    </div>
   );
 }

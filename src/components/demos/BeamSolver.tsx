@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { solveBeam } from "@/lib/demos/beam";
 import type { BeamInput, BeamResult, Support } from "@/lib/demos/beam";
-import { DemoLayout, INK, Options, Readout, Slider, useWidth } from "./controls";
+import { DemoLayout, INK, Options, Readout, Slider, useSize } from "./controls";
 
 const LENGTH = 4;
 const SUPPORTS = [
@@ -157,7 +157,7 @@ function Diagram({
 }
 
 export default function BeamSolver() {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [solved, setSolved] = useState(() => {
     // The first runs also time the browser compiling the code, so skip them.
     solveBeam(START);
