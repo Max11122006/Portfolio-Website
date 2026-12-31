@@ -1,9 +1,9 @@
 /**
- * Project data — the single place a project is defined.
+ * Project data: the single place a project is defined.
  *
  * Adding a project = append one object below + drop its image in
  * public/projects/. Nothing else needs touching: `featured` and `order` drive
- * both the homepage selection and the workshop list.
+ * both the homepage selection and the project archive.
  *
  * A field still awaiting copy is an empty string, with a TODO(copy) marker in a
  * trailing comment. Comments do not survive into the production bundle, so the
@@ -13,26 +13,47 @@
 
 import { repoUrl } from "@/lib/links";
 
-/** Supporting detail rendered as accordions below the four beats. */
+/** Supporting detail below the main story. */
 export interface ProjectSection {
   heading: string;
   body: string[];
   images?: string[];
 }
 
+/** An interactive demo from src/components/demos, shown on the project page. */
+export type DemoId = "beam-rig" | "beam-solver" | "fuel" | "meetup" | "tankers" | "storm" | "board";
+
+export interface ProjectVideo {
+  src: string;
+  poster: string;
+  width: number;
+  height: number;
+  /** What the clip shows, for people who can't see it. */
+  label: string;
+  caption?: string;
+}
+
+export interface GalleryImage {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+}
+
 export interface Project {
-  /** Stable identifier — used for React keys, anchors and the detail route. */
+  /** Stable identifier, used for React keys, anchors and the detail route. */
   slug: string;
   title: string;
-  /** Eyebrow above the title. Existing strings, unchanged. */
+  /** Eyebrow above the title. */
   category: string;
   /** Display as-is; never parsed. */
   date: string;
 
-  // The four beats. One line each, written to a fixed structure.
+  // The four beats. Separate paragraphs with a blank line.
   /** What the thing does for someone. No jargon. */
   hook: string;
-  /** The actual obstacle — not the topic. */
+  /** The actual obstacle, not the topic. */
   problem: string;
   /** The decision made, and what was rejected. */
   approach: string;
@@ -51,10 +72,21 @@ export interface Project {
     repo?: string;
   };
 
-  /** true = shown in the homepage "Selected Projects" grid. */
+  /** true = shown on the homepage. */
   featured: boolean;
   /** Explicit sort, lowest first. Applies to both lists. */
   order: number;
+
+  /** Short label on the card and page, such as "Live" or "In progress". */
+  status?: { label: string; tone: "live" | "progress" | "result" };
+  /** Quick facts beside the story on the project page. */
+  facts?: { label: string; value: string }[];
+  /** Clip that leads the project page and plays on card hover. */
+  video?: ProjectVideo;
+  demo?: DemoId;
+  gallery?: GalleryImage[];
+  /** Further clips, shown with the gallery. */
+  clips?: ProjectVideo[];
 
   /** Optional supporting detail for the project page, below the beats. */
   sections?: ProjectSection[];
@@ -63,107 +95,262 @@ export interface Project {
 const projects: Project[] = [
   {
     slug: "packsync",
-    title: "PackSync",
+    title: "Packsync",
     category: "Startup · Full-stack software",
     date: "September 2026 – present",
-    hook: "A platform that helps UK drinks producers work out their packaging obligations and prepare the data they need to report.",
+    hook: "Software that gets UK drinks importers and producers ready for the Deposit Return Scheme, one product at a time.",
     problem:
-      "A drinks producer can have hundreds of products, each with its own bottle or can, closure and outer packaging. Calculating obligations means combining those component weights with sales volumes, then reshaping the same data for different reporting schemes.",
+      "From October 2027, the UK’s Deposit Return Scheme (DRS) puts a refundable deposit on drinks sold in cans and PET bottles. Products in the scheme have to be registered by 9 July 2027, and many need a new barcode and label first.\n\nIf you import a drink, that job is yours, not the brand’s. The details you need, such as the empty weight of a bottle, are usually with a supplier in another country.",
     approach:
-      "As technical co-founder and software engineer, I built a Next.js and TypeScript application that takes packaging specifications and turns them into obligation estimates and reporting outputs. I implemented calculation logic for material streams and fee schedules, and used Resend for automated client notifications.",
+      "I’m the sole founder, and I built Packsync end to end with Next.js, TypeScript and Supabase. You upload a product list. A rules engine marks each product as full DRS, low-volume or outside the scheme, and shows the rule behind the answer. Packsync then collects the missing container data from suppliers, reminds them by email, and tracks each product until it’s ready to register.\n\nMy first version was a subscription covering two packaging schemes. After researching the rules, the competitors and how other countries run deposit schemes, I narrowed it to one job: getting each product ready for DRS.",
     outcome:
-      "The public site includes an interactive obligation calculator and sample reporting outputs. Producers can see how a set of product packaging specifications maps to a DEFRA reporting CSV and an article-list payload for the Deposit Return Scheme.",
-    tags: ["Next.js", "TypeScript", "Compliance tooling", "Tailwind CSS", "Resend", "Vercel"],
+      "Packsync is live, and checking a product list is free. The home page has a demo you can click through and a one-product checker that uses the same rules as the app. I pitched it at Founders Demo Night in Edinburgh in late 2026.",
+    tags: ["Next.js", "TypeScript", "Supabase", "PostgreSQL", "Rules engine"],
     image: "/projects/packsync.jpg",
-    imageAlt: "PackSync’s public packaging obligation calculator showing sample producer and packaging inputs.",
-    heroImage: { src: "/projects/packsync.jpg", width: 1280, height: 720 },
+    imageAlt: "Packsync’s product list for a demo company, showing which drinks are full DRS, low-volume or outside the scheme, and why.",
     links: { website: "https://www.packsync.co.uk/" },
     featured: true,
     order: 1,
+    status: { label: "Live", tone: "live" },
+    facts: [
+      { label: "Role", value: "Founder and software engineer" },
+      { label: "Company", value: "Packsync Ltd, Edinburgh" },
+      { label: "For", value: "UK drinks importers and producers" },
+    ],
+    video: {
+      src: "/video/packsync.mp4",
+      poster: "/projects/packsync.jpg",
+      width: 1280,
+      height: 680,
+      label: "Packsync’s home page demo moving through the product list, barcodes, supplier answers, readiness and export.",
+      caption: "The demo on Packsync’s home page. The company and products in it are made up.",
+    },
+    sections: [
+      {
+        heading: "What it does",
+        body: [
+          "Reads a product spreadsheet in any layout and matches the columns.",
+          "Sorts every product into full DRS, low-volume or outside the scheme, with the reason.",
+          "Sends each supplier one request. They answer on a simple page without an account, and nothing is saved until you accept it.",
+          "Checks barcodes, including the check digit, and tracks which products still need a new one.",
+          "Warns you when a low-volume product is on course to pass 5,000 sales a year.",
+          "Compares the cost of relabelling with a product’s margin, so you can decide whether to keep it.",
+          "Exports registration data as CSV or Excel. You register with the scheme yourself.",
+        ],
+      },
+    ],
   },
   {
     slug: "backed",
     title: "BACKED",
     category: "Hackathon · Applied AI",
     date: "July 2026",
-    hook: "A study accountability prototype that uses Gemma 4 to run a simulated prediction market. Second place at Build with Gemma.",
+    hook: "A prediction market on whether you’ll actually do your coursework. Second out of 20 teams at Build with Gemma.",
     problem:
-      "Our hackathon brief was to build a study companion that helps people follow through on work they put off. We wanted the app to notice a stalled session and suggest a small next step while there was still time to finish.",
+      "The brief was a study companion that helps people follow through on work they put off. We wanted ours to notice a stalled session while there was still time to finish it.",
     approach:
-      "I helped build the Python backend and its Gemini API integration. We gave Gemma 4 three separate jobs: price a study commitment from prior sessions, suggest a next action when the student goes idle, and assess photographed work at the end. The Python engine handles settlement arithmetic.",
+      "You commit to a study session and Gemma 4 sets the odds from your record of finishing or dodging similar ones. Friends trade Yes or No. If you go idle, your price drops and the app nudges you with the smallest thing you could do next. At the end you photograph your work, and Gemma judges whether it happened.\n\nI worked on the Python backend that runs the model calls and the market. The payouts are plain code, so the model never touches the arithmetic.",
     outcome:
-      "We built the prototype at GDGoC Aberdeen’s Build with Gemma hackathon and placed second. The sprint demo uses simulated participants and includes a scripted mode that runs without the model backend.",
-    tags: ["Python", "Gemma 4", "Gemini API", "Vanilla JavaScript", "Multimodal AI"],
+      "We built it in one day and came second out of 20 teams. The other traders are simulated. The hosted version plays a scripted session, so you can try it without the model running.",
+    tags: ["Python", "Gemma 4", "Gemini API", "JavaScript", "Multimodal AI"],
     image: "/projects/backed.jpg",
-    imageAlt: "BACKED’s local demo showing a thermodynamics study commitment, a falling probability chart and simulated Yes and No trades.",
-    heroImage: { src: "/projects/backed.jpg", width: 1280, height: 720 },
-    links: { repo: repoUrl("BACKED-google-hackathon", "AdamAzeb") },
+    imageAlt: "BACKED’s market page: a thermodynamics study commitment with its price falling, and Yes and No buttons to trade on it.",
+    links: {
+      demo: "https://adamazeb.github.io/backed-google-hackathon/",
+      repo: repoUrl("backed-google-hackathon", "AdamAzeb"),
+    },
     featured: true,
     order: 2,
+    status: { label: "2nd of 20", tone: "result" },
+    facts: [
+      { label: "Event", value: "Build with Gemma, GDGoC Aberdeen" },
+      { label: "Result", value: "2nd of 20 teams" },
+      { label: "Team", value: "With Adam Azeb and Abdulwahid Yaich" },
+    ],
+    video: {
+      src: "/video/backed.mp4",
+      poster: "/projects/backed.jpg",
+      width: 1280,
+      height: 760,
+      label: "BACKED’s scripted demo: the app refuses a bet, opens a market, the price falls as the session stalls, and a margin call brings it back up.",
+      caption: "The scripted demo, recorded from the app.",
+    },
     sections: [
       {
-        heading: "Team & event",
-        body: ["Built with Adam Azeb and Abdulwahid Yaich on 26 July 2026 at Build with Gemma, hosted by GDGoC Aberdeen."],
-      },
-      {
-        heading: "Backend & fallbacks",
+        heading: "How it works",
         body: [
-          "The Python standard-library server handles model calls and market state. A lightweight JavaScript frontend renders the study session, market and leaderboard.",
-          "Responses are cached by input hash, requests use exponential backoff on rate limits, and the frontend can fall back to scripted responses.",
+          "Gemma 4 has three separate jobs: pricing a commitment, writing the nudge, and judging the photo at the end.",
+          "If a commitment looks doomed, the app refuses it and offers a smaller one.",
+          "The server uses only Python’s standard library. Answers are cached by a hash of the input, and requests back off when the API is busy.",
+          "Every step has a fallback, so the demo keeps going if a model call fails.",
         ],
       },
     ],
   },
   {
     slug: "beam-deflection-rig",
-    title: "Beam Deflection Measurement Rig",
-    category: "Instrumentation & Testing",
+    title: "Beam Deflection Rig",
+    category: "Instrumentation & testing",
     date: "Spring 2025",
-    hook: "Measures the stiffness of a brass beam by bending it with a servo and reading the force back through a load cell.",
+    hook: "Bends a brass beam with a servo, reads the force from a load cell, and works out how stiff the metal is.",
     problem:
-      "Young's modulus falls out of a one-line beam equation, but every term in that equation is a measurement you have to make. On a 240 mm brass beam the deflections are 1.5 to 9.4 mm — small enough that reading them off a ruler by eye puts the measurement error on the same order as the quantity being measured.",
+      "Stiffness (Young’s modulus) comes out of a one-line beam equation, but you have to measure every term in it. This 240 mm beam only moves between 1.5 and 9.4 mm, so small errors matter.",
     approach:
-      "Automated the load side to take human variability out of at least half the experiment. An Arduino Uno drives a servo that steps the beam through five fixed positions, triggered from the serial monitor, with an HX711 load cell and amplifier reading applied force at each stop. The cell was calibrated against a known 199 g mass to a factor of 405.8, and the full sequence repeated across five runs. The deflection side stayed manual — a ruler — which is precisely where the error ended up.",
+      "I automated the loading so that it was the same every time. An Arduino Uno steps a servo through five positions, and a load cell reads the force at each one. I calibrated the cell with a 199 g mass and ran the whole sequence five times. I still read the deflection by eye, from a steel ruler.",
     outcome:
-      "144 GPa, against a published range of 102–125 GPa for brass. Force repeatability was good: within 3.9% at full load across five runs. The error turned out to be the more useful result. The modulus came out high at every load point rather than scattered around the true value, which is the signature of a systematic offset rather than noise — so ruler resolution and load cell drift, both random, don't explain it. Since E scales with L³, the effective cantilever length is the one term that shifts every point by a similar proportion, and between 11 and 26 mm of unaccounted clamped length spans the entire published range: a clamp jaw plus a servo horn bearing inboard of the free end is a plausible source of that. Not confirmed by re-measurement, so it stands as the leading explanation rather than a closed one.",
-    tags: ["Arduino", "C++", "Load Cells", "Instrumentation", "Data Analysis", "Mechanical Testing"],
-    image: "/projects/beam-deflection.jpg",
-    imageAlt:
-      "Cantilever bending rig on an aluminium extrusion frame: an orange brass beam clamped at one end, a servo motor applying load at the free end, with an HX711 amplifier and Arduino Uno wired on a breadboard alongside.",
+      "I measured 144 GPa. Published values for brass run from 102 to 125 GPa.\n\nThe force readings repeated to within 3.9% at full load, and every point came out high, so this wasn’t random noise. The likeliest cause is length. If 11 to 26 mm of the beam was really held inside the clamp, the answer lands in the published range. I haven’t re-measured it to confirm, but you can try the correction in the demo.",
+    tags: ["Arduino", "C++", "Load cells", "Instrumentation", "Data analysis"],
+    image: "/projects/beam-rig-card.jpg",
+    imageAlt: "The test rig from above, with the brass beam, load cell, amplifier, breadboard and Arduino labelled.",
     links: { repo: repoUrl("Bending-Beam-Max") },
     featured: true,
     order: 4,
-    sections: [
+    status: { label: "Try the demo", tone: "live" },
+    facts: [
+      { label: "Measured", value: "144 GPa" },
+      { label: "Published", value: "102 to 125 GPa" },
+      { label: "Hardware", value: "Arduino Uno, DSS-M15S servo, HX711 load cell amplifier" },
+    ],
+    demo: "beam-rig",
+    gallery: [
       {
-        heading: "Rig & Instrumentation",
-        body: [
-          "Brass beam, 240 × 20 × 2 mm, clamped as a cantilever on an aluminium extrusion frame.",
-          "A servo steps the beam through five fixed deflection positions, triggered from the serial monitor.",
-          "An HX711 load cell and amplifier read applied force at each stop, calibrated against a known 199 g mass to a factor of 405.8.",
-          "Deflection was read by eye from a steel ruler — the one part of the loop never automated, and the one the error analysis points back at.",
-        ],
+        src: "/projects/beam-deflection.jpg",
+        alt: "The rig from above, with the servo, brass beam, load cell, breadboard, amplifier, Arduino and calibration weight labelled.",
+        caption: "The rig, with the 199 g calibration weight beside it.",
+        width: 808,
+        height: 1074,
       },
+    ],
+    sections: [
       {
         heading: "Method",
         body: [
-          "Five runs across the full sequence, with deflections from 1.5 to 9.4 mm.",
-          "Young's modulus derived per load point from E = FL³ / 3yI, with I = bh³/12 = 1.3333 × 10⁻¹¹ m⁴.",
-          "Force repeatability: 5.5% spread at 1.5 mm, narrowing to 3.9% at full load.",
+          "The beam is brass, 240 × 20 × 2 mm, clamped at one end on an aluminium extrusion frame.",
+          "Five runs through five positions, started from the serial monitor.",
+          "Young’s modulus at each point from E = FL³ / 3yI, with I = bh³ / 12 = 1.3333 × 10⁻¹¹ m⁴.",
+          "The load cell’s calibration factor came out at 405.8.",
         ],
       },
       {
-        heading: "Error Analysis",
+        heading: "Reading the error",
         body: [
-          "E per load point: 150.6, 135.6, 142.8, 144.8 and 144.2 GPa, for a mean of 144 GPa.",
-          "The published range for brass is 102–125 GPa, so every point sits high rather than scattering around a value — a systematic offset, not noise.",
-          "Since E scales with L³, effective cantilever length is the only term that shifts every point by a similar proportion; 11 to 26 mm of unaccounted clamped length spans the entire published range.",
+          "The five load points gave 150.6, 135.6, 142.8, 144.8 and 144.2 GPa.",
+          "Random errors would scatter around the true value. These all sit above it, which points to something constant in the setup.",
+          "Stiffness depends on length cubed, so a small error in the free length shifts every point by the same proportion.",
         ],
       },
+    ],
+  },
+  {
+    slug: "hwu-arab-society",
+    title: "HWU Arab Society Website",
+    category: "Website · Client project",
+    date: "November 2026 – ongoing",
+    hook: "A website for Heriot-Watt’s Arab Society, with events, memberships paid by bank transfer, and a digital membership card.",
+    problem:
+      "The society wants to sell memberships without paying card fees. That means money arrives by bank transfer, and someone has to work out who sent it. The committee also needs to run the site without a developer.",
+    approach:
+      "Each member gets a short reference to put on their transfer. A committee member uploads the bank’s CSV export, and the site matches payments to people. It ignores stray spaces and capital letters, and flags wrong amounts for someone to check.\n\nOnce a payment is confirmed, the member gets a card with a QR code that can be checked at events. The code is needed to see a name, so nobody can list the members by guessing numbers.",
+    outcome:
+      "It’s still being built and hasn’t launched. The public pages, admin area and memberships work. Event tickets and Apple Wallet passes are next.",
+    tags: ["Next.js", "TypeScript", "Supabase", "PostgreSQL", "Playwright"],
+    image: "/projects/arabsoc.jpg",
+    imageAlt: "The Arab Society home page, cream with a green patterned arch, with a phone in front showing a sample membership card and QR code.",
+    links: {},
+    featured: true,
+    order: 5,
+    status: { label: "In progress", tone: "progress" },
+    facts: [
+      { label: "Status", value: "In progress, not launched" },
+      { label: "Client", value: "Heriot-Watt University Arab Society" },
+      { label: "Next", value: "Event tickets and Apple Wallet" },
+    ],
+    video: {
+      src: "/video/arabsoc.mp4",
+      poster: "/projects/arabsoc/home-desktop.jpg",
+      width: 1280,
+      height: 800,
+      label: "The society’s site: the home page, the events list, the month calendar and one event page.",
+      caption: "The public pages, recorded from the build in progress.",
+    },
+    clips: [
       {
-        heading: "Toolchain",
+        src: "/video/arabsoc-membership.mp4",
+        poster: "/video/arabsoc-membership.jpg",
+        width: 600,
+        height: 1298,
+        label: "Joining on a phone: signing in, paying by bank transfer with a reference, then the finished membership card.",
+        caption: "Joining on a phone, with sample data. The clip skips the step where an admin confirms the payment.",
+      },
+    ],
+    gallery: [
+      {
+        src: "/projects/arabsoc/member-card-phone.jpg",
+        alt: "A digital membership card on a phone, with a sample name, member number, expiry date and QR code.",
+        caption: "The membership card, with sample data.",
+        width: 780,
+        height: 1688,
+      },
+      {
+        src: "/projects/arabsoc/verify-phone.jpg",
+        alt: "The membership check page on a phone, showing a valid sample member.",
+        caption: "What someone sees when they scan the card, with sample data.",
+        width: 780,
+        height: 1688,
+      },
+      {
+        src: "/projects/arabsoc/admin-csv-import-desktop.jpg",
+        alt: "The admin page for importing a bank CSV, with two payments matched and one flagged because the amount is wrong.",
+        caption: "Matching a bank export: two payments matched, one flagged. Sample data.",
+        width: 1800,
+        height: 1674,
+      },
+    ],
+    sections: [
+      {
+        heading: "What works so far",
         body: [
-          "Arduino Uno, DSS-M15S servo, HX711 load cell and amplifier, breadboard, steel ruler.",
-          "VSCode with PlatformIO; serial monitor for input and output.",
+          "Events as a list or month calendar, a calendar feed to subscribe to, and add-to-calendar files.",
+          "Joining, paying by reference, recording cash, and requests that expire if they aren’t paid.",
+          "An admin area for events, members, settings and an audit log, with sign-in by emailed link.",
+          "Row-level security on every database table, with tests that check the access rules.",
+        ],
+      },
+    ],
+  },
+  {
+    slug: "fueltracker",
+    title: "FuelTracker",
+    category: "iOS app · Swift",
+    date: "April 2026",
+    hook: "Works out whether the cheaper petrol station is worth the drive, to the penny.",
+    problem:
+      "An Esso fuel card takes 10p a litre off, so the cheapest sign isn’t always the cheapest fill-up. A station two miles further away also costs fuel to reach.",
+    approach:
+      "FuelTracker pulls live prices from the UK government’s Fuel Finder service and applies the card discount. It then charges each station for the extra fuel you’d burn getting there and back.\n\nThe app is SwiftUI, with a map, a ranked list and one tab that just tells you where to go. The calculation sits on its own with no network or storage, so it’s easy to test.",
+    outcome:
+      "It searches a 10-mile radius and is set up for my 2006 Honda Civic and its 50-litre tank. You build it from source with your own API key. The demo here uses the same formula, with prices you set yourself.",
+    tags: ["Swift", "SwiftUI", "MapKit", "Core Data", "REST APIs"],
+    image: "/projects/fueltracker.jpg",
+    imageAlt: "The FuelTracker calculation running in a browser, comparing an Esso station with a cheaper one further away.",
+    links: { repo: repoUrl("FuelTracker") },
+    featured: true,
+    order: 6,
+    status: { label: "Try the demo", tone: "live" },
+    facts: [
+      { label: "Platform", value: "iOS 16 and later" },
+      { label: "Data", value: "UK government Fuel Finder API" },
+      { label: "Test car", value: "2006 Honda Civic" },
+    ],
+    demo: "fuel",
+    sections: [
+      {
+        heading: "Under the bonnet",
+        body: [
+          "Station details are cached for 24 hours and prices for 15 minutes, with only the changes fetched after the first load.",
+          "Requests run in parallel batches of six.",
+          "API credentials live in the iOS Keychain, never in the code.",
+          "You can type in a price yourself. It’s timestamped, and the app shows when it’s getting old.",
         ],
       },
     ],
@@ -171,129 +358,67 @@ const projects: Project[] = [
   {
     slug: "crude-flow",
     title: "Crude Flow",
-    category: "Software & Data",
+    category: "Live data · Web app",
     date: "March 2026",
-    hook: "A command-centre map of live tanker traffic, with the chokepoints, conflict zones and news that move the oil price layered on top.",
+    hook: "A live map of the world’s oil tankers, with the chokepoints, conflict zones and news that move the price.",
     problem:
-      "AIS doesn't tell you what a ship is and where it is in the same message. Position reports arrive continuously and carry no vessel type; the static data identifying a ship as a tanker arrives separately and irregularly. So filtering a global feed down to oil tankers means you've already drawn a vessel on the map by the time you learn it's a car ferry — and the raw feed is far more traffic than a browser can turn into map updates anyway.",
+      "Ships broadcast their position and their identity in separate messages. By the time you learn that a ship is a car ferry, it’s already on your tanker map. The full feed is also far more than a browser can redraw.",
     approach:
-      "Held the identity problem on the server. A Next.js route opens the WebSocket to aisstream.io and bridges it to the browser as Server-Sent Events, which keeps the API key off the client and gives somewhere stateful to reconcile the two message types. The server maintains an MMSI-keyed cache of static data, enriches each position report as it passes through, and — when static data proves a vessel isn't a tanker — emits an explicit remove message so the client can retract something it has already rendered. The cache is capped at 10,000 vessels with oldest-first eviction so a long-running stream can't grow without bound. On the client, incoming positions buffer into a Map and flush to the Mapbox GeoJSON source every five seconds rather than per message, with static fields preserved across merges so a sparse update doesn't blank a vessel's destination. Mapbox clusters below zoom 6, and the dashboard is dynamically imported with SSR off to keep the map library out of first paint.",
+      "I kept the sorting on the server. It remembers every ship it has identified, adds the details to each position as it passes through, and tells the browser to remove anything that turns out not to be a tanker.\n\nThe browser collects updates and redraws every five seconds instead of on every message. API keys never leave the server.",
     outcome:
-      "Runs against five live data sources at once — AIS positions, Mapbox tiles, ACLED conflict events, oil prices and news feeds — with tankers updating on the map every five seconds and chokepoint traffic counted from live vessel positions. The cache intervals weren't a design preference but a constraint: free tiers of 800 and 100 requests a day set prices to five minutes, news to ten, and conflict data to an hour. The outstanding work is hosting — the AIS bridge holds a long-lived stream, which doesn't fit inside a serverless function's execution limit, so that one route needs an always-on host.",
-    tags: ["Next.js", "TypeScript", "Mapbox GL JS", "WebSockets", "Server-Sent Events", "Real-Time Systems", "Data Visualisation"],
+      "It combines five live sources: ship positions, map tiles, conflict events, oil prices and news. It isn’t hosted, because the ship feed needs a connection that stays open longer than a serverless function allows. The demo replays the same idea with simulated ships.",
+    tags: ["Next.js", "TypeScript", "Mapbox GL JS", "WebSockets", "Server-Sent Events"],
     image: "/projects/crude-flow.jpg",
     imageAlt:
-      "Dark command-centre dashboard: a world map with clustered tanker markers and highlighted conflict zones, an oil price ticker across the top, a scrolling maritime intel feed on the right, and a chokepoint status strip along the bottom.",
+      "Crude Flow’s dark dashboard: a world map with clusters of tankers and conflict zones, oil prices along the top, news on the right and chokepoints along the bottom.",
+    heroImage: { src: "/projects/crude-flow.jpg", width: 2000, height: 1126 },
     links: { repo: repoUrl("crude-flow") },
-    featured: false,
-    order: 5,
+    featured: true,
+    order: 7,
+    status: { label: "Try the demo", tone: "live" },
+    facts: [
+      { label: "Sources", value: "aisstream.io, Mapbox, ACLED, oil prices, news" },
+      { label: "Redraw", value: "Every 5 seconds" },
+      { label: "Memory", value: "Capped at 10,000 ships" },
+    ],
+    demo: "tankers",
     sections: [
       {
-        heading: "System Design",
+        heading: "Under the bonnet",
         body: [
-          "Live AIS tanker tracking at global scale.",
-          "Conflict zone overlays with dynamic threat levels.",
-          "Maritime chokepoint monitoring.",
-          "Commodity price tracking.",
-          "News aggregation with severity tagging.",
-        ],
-      },
-      {
-        heading: "Technical Implementation",
-        body: [
-          "Next.js (App Router) with TypeScript.",
-          "Mapbox GL JS with GeoJSON and GPU-accelerated symbol layers.",
-          "A server-side WebSocket to aisstream.io, bridged to the browser as Server-Sent Events.",
-          "Server-side API proxying so no key reaches the client.",
-        ],
-      },
-      {
-        heading: "Key Engineering Features",
-        body: [
-          "One upstream AIS connection held on the server and shared across clients.",
-          "Vessel classification by ship type — tanker, product tanker, LNG carrier, VLCC and others.",
-          "Positions buffered and flushed to the map every five seconds rather than on every message.",
-          "Clustering below zoom 6 to keep thousands of simultaneous vessels renderable.",
-          "API caching sized to stay inside free-tier request limits.",
-        ],
-      },
-      {
-        heading: "Challenges & Learning",
-        body: [
-          "Handling real-time data streams efficiently at scale.",
-          "Designing a frontend architecture that stays responsive under live updates.",
-          "Balancing rendering performance against rich, layered visualisation.",
+          "A Next.js route opens a WebSocket to the ship feed and passes it to the browser as Server-Sent Events.",
+          "Ships are classed by type, size and name, from product tankers to VLCCs and LNG carriers.",
+          "Markers cluster when you zoom out, so thousands of ships stay readable.",
+          "Refresh times are set by the free API limits: prices every five minutes, news every ten, conflicts every hour.",
         ],
       },
     ],
   },
   {
-    slug: "3d-printer",
-    title: "3D Printer",
-    category: "Design & Fabrication",
-    date: "Ongoing",
-    hook: "A consumer Ender 3 rebuilt subsystem by subsystem — custom firmware, auto bed levelling, remote monitoring, and an extruder housing printed on the printer it was for.",
+    slug: "beam-solver",
+    title: "Beam Solver",
+    category: "Simulation · C++",
+    date: "2025",
+    hook: "A finite element solver for beams, written in C++. It finds shear, bending and deflection in one matrix solve.",
     problem:
-      "A stock Ender 3 V2 is fine until you ask it for something specific. The bed has to be levelled by hand before anything important and still gives an inconsistent first layer; the stock extruder is a known mechanical weak point that shows up on exactly the long prints you can least afford to lose; and the machine tells you nothing until you walk back into the room and find eight hours of filament spaghetti. Three different subsystems, and fixing one keeps exposing the next.",
+      "Balancing forces isn’t enough to solve a beam with more supports than it needs. You also have to work out how it bends, and doing that by hand gets slow as soon as a load moves.",
     approach:
-      "Took each limitation as its own subsystem — identify what's actually failing, research the fix, fit it, then iterate until it holds. The upgrades chain into each other, which is the interesting part: fitting a BLTouch probe for automatic bed levelling meant the stock firmware no longer described the machine, so the next step was compiling Marlin from source with probe support and the motion settings the new hardware needed. Reliability meant replacing the extruder and designing a custom housing around it with upgraded hotend and part cooling — printed on the machine being upgraded. Monitoring meant a Raspberry Pi 3B+ running OctoPrint over USB with a camera module, so a print can be started, watched and killed from anywhere.",
+      "The solver splits the beam into short elements, builds one stiffness matrix, applies the supports, and finds the movement of every point with Gaussian elimination. Shear and bending moment follow from that.",
     outcome:
-      "Started at 15 and still running, with the printer as its own test bed. Bed meshing replaced manual levelling entirely, which is what made the first layer repeatable rather than a thing to be nursed. Extrusion held across multiple materials and long durations once the extruder and cooling were sorted. The firmware compile was the point it stopped being a consumer appliance — once you're editing configuration files to match hardware you changed yourself, nothing about the machine is a black box any more.",
-    tags: ["CAD", "3D Printing", "Marlin Firmware", "Raspberry Pi", "Mechanical Design", "Prototyping", "Calibration"],
-    image: "/projects/3d-printing.jpg",
-    imageAlt:
-      "A modified Ender 3 V2 on a workbench mid-setup: filament spool at the left, LED bar across the top of the frame, touchscreen controller at the right, scrapers and printed parts around the base.",
-    heroImage: { src: "/projects/3d-printing.jpg", width: 2921, height: 2705 },
+      "Results came within 0.2% of the textbook Euler–Bernoulli formulas and of Abaqus, and each solve took under 5 ms. The demo on this page is a TypeScript version of the same method. Move the load and it solves again.",
+    tags: ["C++", "Finite element analysis", "Structural mechanics", "Abaqus"],
+    image: "/projects/beam-solver.jpg",
+    imageAlt: "The beam solver demo showing a loaded beam with its shear force, bending moment and deflection diagrams.",
     links: {},
     featured: false,
-    order: 7,
-    sections: [
-      {
-        heading: "BLTouch Auto Bed Levelling",
-        body: [
-          "The problem. Manual bed levelling is a paper-under-the-nozzle ritual that has to be repeated constantly, and it still cannot correct for a bed that is not flat — only for one that is tilted. First layers stay unreliable however carefully it is done.",
-          "What I did. Mounted the BLTouch probe and wired it into the control board, configured firmware support for it, calibrated the probe offsets, and generated a bed mesh so the machine compensates for the actual surface rather than assuming a plane.",
-          "What changed. First-layer accuracy became repeatable instead of something to be nursed, and manual setup before a print effectively disappeared. This is also the upgrade that forced the next one — the stock firmware has no idea the probe exists.",
-        ],
-        images: ["/projects/3dprinter/bltouch-1.jpg"],
-      },
-      {
-        heading: "Custom Firmware Compilation",
-        body: [
-          "The problem. Stock firmware describes a stock printer. Once the hardware has changed, the firmware is actively wrong about the machine it is driving — it does not know there is a probe, and the motion settings are tuned for components no longer fitted.",
-          "What I did. Modified the Marlin configuration files to match the upgraded hardware, enabled BLTouch support and the advanced motion control settings the new setup needed, then compiled and flashed the result to the control board. Validated stability across multiple print sessions rather than assuming one good print meant it worked.",
-          "What changed. The firmware now matches the machine. More importantly it removed the last black box — every layer from the config file to the nozzle is something I have been inside.",
-        ],
-        images: ["/projects/3dprinter/firmware-1.jpg"],
-      },
-      {
-        heading: "Extruder Upgrade",
-        body: [
-          "The problem. The stock extruder is the printer's best-known failure point. It is the component most likely to give up partway through a long print, which is precisely when it costs the most.",
-          "What I did. Removed the stock assembly, fitted upgraded components, and adjusted tension and alignment for consistent feeding. Tested extrusion across multiple materials and print lengths rather than a single short test print.",
-          "What changed. Consistent extrusion across materials, and the mechanical failure risk on long prints substantially reduced.",
-        ],
-        images: ["/projects/3dprinter/extruder-upgrade-1.jpg", "/projects/3dprinter/extruder-upgrade-2.jpg"],
-      },
-      {
-        heading: "Custom 3D Printed Extruder Assembly",
-        body: [
-          "The problem. The stock extruder mounting and cooling arrangement is built to a price. Inconsistent part cooling shows up as poor layer adhesion and overhang quality, and that cannot be fixed by adjusting slicer settings alone.",
-          "What I did. Designed and printed a custom extruder housing, fitted upgraded fans for both hotend and part cooling, and replaced the stock nozzle. Aligned the assembly for consistent filament flow.",
-          "What changed. Better layer consistency and more reliable extrusion. Worth noting what this step actually is: the printer produced the parts used to upgrade itself, which is only possible because the earlier calibration work made it accurate enough to make its own components.",
-        ],
-        images: ["/projects/3dprinter/extruder-1.jpg"],
-      },
-      {
-        heading: "Raspberry Pi Integration — OctoPrint & Remote Monitoring",
-        body: [
-          "The problem. A print that fails in hour six fails silently. Without a way to see the machine you either sit with it or come back to a finished failure and a wasted spool.",
-          "What I did. Installed and configured OctoPrint on a Raspberry Pi 3B+, connected over USB for direct control of the printer, and set up network access so it could be reached from any device. Added a Pi camera module for a live stream of the print in progress.",
-          "What changed. Prints can be started, monitored and stopped from anywhere. A failure that would have run to completion now gets caught while there is still filament left to save.",
-        ],
-        images: ["/projects/3dprinter/pi-1.jpg", "/projects/3dprinter/pi-2.jpg"],
-      },
+    order: 8,
+    status: { label: "Try the demo", tone: "live" },
+    facts: [
+      { label: "Checked against", value: "Euler–Bernoulli theory and Abaqus" },
+      { label: "Difference", value: "Under 0.2%" },
+      { label: "Solve time", value: "Under 5 ms" },
     ],
+    demo: "beam-solver",
   },
   {
     slug: "missile-trajectory-tracker",
@@ -351,226 +476,223 @@ const projects: Project[] = [
     ],
   },
   {
-    slug: "honda-civic-projects",
-    title: "Honda Civic Engineering Projects",
-    category: "Automotive & Mechanical",
-    date: "", // TODO(copy): when this was built
-    hook: "Diagnosing and repairing a 2006 Civic end to end — an intermittent no-start traced to the fuel pump, plus a head unit and amplifier wired in from the battery.",
+    slug: "friendly",
+    title: "Friendly",
+    category: "Hackathon · Web app",
+    date: "February – March 2026",
+    hook: "Works out when a group of friends is actually free, then helps them find each other on campus. Fifth of 30 teams at RGU Hack.",
     problem:
-      "An intermittent starting fault hands you one symptom and a list of candidate causes — battery, ignition, relays, fuel delivery — and swapping parts until it stops is expensive and teaches you nothing about the car. The audio install had the opposite failure mode: the components matter far less than the power and ground paths, and getting those wrong puts engine noise through the speakers.",
+      "Ask a group chat when everyone’s free and you get twenty messages and no answer. Everyone’s timetable is in their own head, and the plan scrolls out of sight.",
     approach:
-      "Worked the no-start by elimination rather than replacement — ruled out battery, ignition and relay causes by testing each in turn, narrowed the fault to fuel delivery, then accessed and replaced the pump assembly. For the audio, mapped the factory harness against the new head unit before connecting anything, ran a dedicated fused power cable from the battery, chose a ground point specifically to keep noise out of the signal path, and set amplifier gain to avoid clipping rather than for volume.",
+      "Everyone marks when they’re free. The app walks through each day once, finds every stretch where people overlap, and ranks them by people × minutes.\n\nThere were four of us, each with our own area and branch and one shared file of types. Firestore keeps chat, sessions and the map in sync, so we didn’t need to run a server.",
     outcome:
-      "Starting reliability restored, and the audio system runs with no interference or power issues. Carbon deposits cleaned from the throttle body improved throttle response as a separate job. The transferable part is the method rather than the parts — a subsystem model and elimination, on a car where nothing is instrumented and the only feedback is whether it starts.",
-    tags: ["Automotive Systems", "Fault Diagnosis", "Automotive Electrics", "Mechanical Repair"],
-    image: "/projects/honda-civic.jpg",
-    imageAlt:
-      "The open engine bay of the Honda Civic, showing the intake manifold, wiring looms and hoses, and a battery with newly fitted red and black terminal leads.",
-    heroImage: { src: "/projects/honda/hero.jpg", width: 3000, height: 2153 },
-    links: {},
+      "The prototype covers the whole loop: join a group with a code, chat, set your free time, get suggested slots and see who’s on campus. It placed fifth out of 30 teams.",
+    tags: ["Next.js", "TypeScript", "Firebase", "Firestore", "Leaflet"],
+    image: "/projects/friendly.jpg",
+    imageAlt: "Friendly’s landing page, with the headline “Your campus. Always in sync.” over a photo of graduates.",
+    heroImage: { src: "/projects/friendly.jpg", width: 2000, height: 1038 },
+    links: { repo: repoUrl("friendly", "AdamAzeb") },
     featured: false,
-    order: 8,
+    order: 9,
+    status: { label: "5th of 30", tone: "result" },
+    facts: [
+      { label: "Event", value: "RGU Hack 2026, Aberdeen" },
+      { label: "Result", value: "5th of 30 teams" },
+      { label: "Team", value: "Four developers" },
+    ],
+    demo: "meetup",
     sections: [
       {
-        heading: "Custom Head Unit Installation",
+        heading: "What’s in it",
         body: [
-          "Removed dashboard trim and the factory head unit without damaging clips.",
-          "Identified and mapped wiring between the factory harness and the new unit.",
-          "Connected power, ground and audio signal wiring, then mounted and aligned the unit.",
+          "Sign-in without an email address, and groups you join with a six-character code.",
+          "Group chat, direct messages and friend requests that update live.",
+          "Study sessions people can propose and reply to.",
+          "A campus map where you choose whether to share your location.",
         ],
-        images: ["/projects/honda/head-unit-1.jpg", "/projects/honda/head-unit-2.jpg"],
+      },
+    ],
+  },
+  {
+    slug: "3d-printer",
+    title: "3D Printer Rebuild",
+    category: "Design & fabrication",
+    date: "Ongoing",
+    hook: "An Ender 3 V2 rebuilt one system at a time: automatic bed levelling, firmware I compiled myself, a new extruder, and a camera to watch it from anywhere.",
+    problem:
+      "A stock Ender 3 has three bad habits. The first layer is uneven, the extruder lets go halfway through long prints, and nothing tells you when a print has failed. Fixing one usually shows you the next.",
+    approach:
+      "I took it one system at a time. A BLTouch probe measures the bed, but the stock firmware didn’t know it was there, so I configured and compiled Marlin from source. Then I replaced the extruder and designed a housing for it with better cooling, printed on the same machine. A Raspberry Pi running OctoPrint lets me start, watch and stop a print from any device.",
+    outcome:
+      "I started at 15 and it’s still running. The first layer is repeatable, extrusion holds up over long prints and different materials, and I can stop a failed print before it wastes a spool.",
+    tags: ["CAD", "3D printing", "Marlin firmware", "Raspberry Pi", "Calibration"],
+    image: "/projects/3d-printing.jpg",
+    imageAlt:
+      "The modified Ender 3 V2 on a workbench, with red printed parts, an LED bar across the top, a touchscreen, and a sign reading “Do not touch the 3D printer”.",
+    heroImage: { src: "/projects/3d-printing.jpg", width: 2000, height: 1852 },
+    links: {},
+    featured: false,
+    order: 10,
+    facts: [
+      { label: "Machine", value: "Creality Ender 3 V2" },
+      { label: "Firmware", value: "Marlin, compiled from source" },
+      { label: "Monitoring", value: "Raspberry Pi 3B+, OctoPrint, camera" },
+    ],
+    sections: [
+      {
+        heading: "Automatic bed levelling",
+        body: [
+          "Levelling by hand can fix a tilted bed but not an uneven one. The BLTouch probe measures the surface before a print, and the printer adjusts its height as it moves.",
+          "I mounted and wired the probe, set its offsets and generated the bed mesh.",
+        ],
+        images: ["/projects/3dprinter/bltouch-1.jpg"],
       },
       {
-        heading: "Amplifier & Subwoofer System",
+        heading: "Custom firmware",
         body: [
-          "Routed a dedicated power cable from the battery with inline fuse protection.",
-          "Selected and prepared a solid ground point to keep electrical noise out of the signal path.",
-          "Ran RCA signal cables from head unit to amplifier and set gain to avoid clipping.",
+          "Once the hardware changed, the stock firmware described a machine that no longer existed.",
+          "I edited Marlin’s configuration for the probe and the new motion settings, compiled it, flashed it to the board, and checked it over several prints.",
         ],
-        images: ["/projects/honda/subwoofer-1.jpg"],
+        images: ["/projects/3dprinter/firmware-1.jpg"],
       },
       {
-        heading: "Fuel Pump Diagnosis & Replacement",
+        heading: "New extruder",
         body: [
-          "Symptoms were unreliable starting and inconsistent engine behaviour.",
-          "Eliminated battery, ignition and relay causes by testing each in turn.",
-          "Narrowed the fault to fuel delivery, then accessed, removed and replaced the pump assembly.",
+          "The stock extruder is the part most likely to fail partway through a long print.",
+          "I fitted upgraded parts, set the tension and alignment, and tested it on several materials and print lengths.",
+        ],
+        images: ["/projects/3dprinter/extruder-upgrade-1.jpg", "/projects/3dprinter/extruder-upgrade-2.jpg"],
+      },
+      {
+        heading: "A housing it printed for itself",
+        body: [
+          "I designed a new extruder housing with stronger fans for the hotend and the print, and printed it on the machine it was for.",
+          "Layers came out more consistent and extrusion more reliable.",
+        ],
+        images: ["/projects/3dprinter/extruder-1.jpg"],
+      },
+      {
+        heading: "Watching from anywhere",
+        body: [
+          "A Raspberry Pi 3B+ runs OctoPrint and controls the printer over USB, with a camera on the print.",
+          "I can start, check and stop prints from any device.",
+        ],
+        images: ["/projects/3dprinter/pi-1.jpg", "/projects/3dprinter/pi-2.jpg"],
+      },
+    ],
+  },
+  {
+    slug: "honda-civic-projects",
+    title: "Honda Civic Repairs",
+    category: "Automotive & electrical",
+    date: "December 2025 – March 2026",
+    hook: "A 2006 Civic that wouldn’t always start, traced to the fuel pump by ruling out everything else. Then a new stereo, wired from the battery.",
+    problem:
+      "A car that only sometimes starts gives you one symptom and a long list of suspects: battery, ignition, relays, fuel. Swapping parts until it works is expensive and teaches you nothing.",
+    approach:
+      "I tested the battery, ignition and relays in turn and ruled each one out. That left fuel delivery, so I took out the pump assembly and replaced it.\n\nFor the stereo, I mapped the factory wiring before connecting anything. The amplifier has its own fused cable from the battery, and I chose the ground point to keep engine noise out of the speakers.",
+    outcome:
+      "The car starts reliably, and the stereo runs without interference. Cleaning carbon out of the throttle body also sharpened the throttle response.",
+    tags: ["Fault diagnosis", "Automotive electrics", "Mechanical repair"],
+    image: "/projects/honda-civic.jpg",
+    imageAlt:
+      "The Civic’s open engine bay, showing the intake manifold, wiring and hoses, and new red and black battery leads.",
+    heroImage: { src: "/projects/honda/hero.jpg", width: 2000, height: 1435 },
+    links: {},
+    featured: false,
+    order: 11,
+    facts: [
+      { label: "Car", value: "2006 Honda Civic" },
+      { label: "Fault", value: "Intermittent no-start" },
+      { label: "Cause", value: "Fuel pump" },
+    ],
+    sections: [
+      {
+        heading: "Fuel pump",
+        body: [
+          "The car was unreliable to start and ran inconsistently. With the battery, ignition and relays ruled out, fuel delivery was what remained.",
+          "I got to the pump, removed the assembly and fitted a replacement.",
         ],
         images: ["/projects/honda/fuel-pump-1.jpg", "/projects/honda/fuel-pump-2.jpg"],
       },
       {
-        heading: "Throttle Body Cleaning & Maintenance",
+        heading: "Head unit",
         body: [
-          "Removed intake components to reach the throttle body.",
-          "Identified carbon deposits restricting airflow through the bore.",
-          "Cleaned the throttle body and reassembled the intake.",
+          "I took out the dashboard trim and factory unit without breaking the clips, matched the factory wiring to the new unit, then fitted it.",
         ],
+        images: ["/projects/honda/head-unit-1.jpg", "/projects/honda/head-unit-2.jpg"],
+      },
+      {
+        heading: "Amplifier and subwoofer",
+        body: [
+          "The amplifier has a dedicated, fused power cable from the battery and a solid ground point.",
+          "I set the gain to avoid clipping rather than for volume.",
+        ],
+        images: ["/projects/honda/subwoofer-1.jpg"],
+      },
+      {
+        heading: "Throttle body",
+        body: ["Carbon was restricting the airflow. I removed the intake, cleaned the throttle body and put it back together."],
         images: ["/projects/honda/throttle-body-1.jpg"],
       },
     ],
   },
   {
-    slug: "friendly",
-    title: "Friendly",
-    category: "Software & Web",
-    date: "Feb–Mar 2026",
-    hook: "Works out when a group of friends is actually free, then gets them to the same place — availability matching, group chat and live location in one app.",
-    problem:
-      "Organising anything with a group dies in the group chat. Everyone's availability lives in their own head, the thread scrolls past whatever was agreed, and it takes twenty messages before someone gives up. There are really two problems stacked on each other: finding overlapping free time across a group, and then getting everyone to converge on one place — and neither is something a chat thread is any good at.",
-    approach:
-      "Four of us built it over about a month, working together on one machine, which shaped the architecture as much as any technical decision did. The system was split into four areas — auth and infrastructure, groups and chat, availability and the recommendation engine, map and UI — with a shared types file nobody overwrites and a written onboarding guide so whoever sat down next could pick up where the last person stopped. Firebase Firestore does the real-time work: anonymous auth so there's no signup friction, and onSnapshot listeners so chat, member locations and proposed sessions stay in sync across every client with no backend to run. The recommendation engine takes each member's weekly availability blocks and returns slots ranked by how many people are free, so the app proposes times rather than asking the group to negotiate them.",
-    outcome:
-      "A working prototype covering the whole loop: anonymous sign-in, creating and joining groups by invite code, realtime group and direct chat, a friends system, weekly availability blocks, ranked meetup suggestions, and live location sharing on a map via the browser's geolocation API. Around 2,900 lines across 19 components and modules. The harder problem turned out to be organisational rather than technical — four people building one codebase on one laptop only works if the division of labour and the shared interfaces are agreed before anyone starts typing.",
-    tags: ["Team Project", "Next.js", "TypeScript", "Firebase", "Firestore", "Real-Time Sync", "Geolocation"],
-    image: "/projects/friendly.jpg",
-    imageAlt:
-      "Friendly app interface showing a group page with member availability, ranked meetup time suggestions, and a map with live member locations.",
-    links: { repo: repoUrl("friendly", "AdamAzeb") },
-    featured: false,
-    order: 6,
-    sections: [
-      {
-        heading: "Core Concept",
-        body: [
-          "Instead of asking who is free, Friendly calculates the answer.",
-          "Aggregates availability across users and detects overlaps automatically.",
-          "Suggests times ranked by how many people are free, rather than opening a negotiation.",
-        ],
-      },
-      {
-        heading: "Key Features",
-        body: [
-          "Instant group creation and joining by invite code.",
-          "Real-time group and direct chat.",
-          "Weekly availability blocks feeding the suggestion engine.",
-          "Live location sharing on a map.",
-          "A friends system, session planning and RSVPs.",
-        ],
-      },
-      {
-        heading: "Technical Architecture",
-        body: [
-          "Next.js (App Router) with TypeScript and Tailwind CSS.",
-          "Firebase anonymous authentication for zero-friction onboarding.",
-          "Firestore with onSnapshot listeners for live sync across clients.",
-          "Fully serverless — no backend to run.",
-        ],
-      },
-      {
-        heading: "Engineering Highlights",
-        body: [
-          "Real-time state synchronisation across every connected user.",
-          "Availability matching computed client-side for fast local results.",
-          "Branch-per-developer with pull requests and a shared types file, so four people could work one codebase without standing on each other.",
-        ],
-      },
-    ],
-  },
-  {
     slug: "storm-formation-analysis",
-    title: "Storm Formation Analysis Tool",
-    category: "Software & Data",
+    title: "StormWatch",
+    category: "Python · Weather data",
     date: "July 2025",
-    hook: "Pulls satellite imagery and live weather data together to look for the conditions that precede a storm.",
+    hook: "A Mac menu bar app that watches the weather near the Polish–Belarusian border and warns when a storm looks likely.",
     problem:
-      "Storm formation shows up in two kinds of data that don't naturally line up: what the cloud field looks like from above, and what temperature, pressure and humidity are doing underneath it. Neither on its own says much, and they arrive in different formats from different providers.",
+      "The signs of a storm come from several feeds: wind, pressure, conditions and lightning. I wanted one small warning that checks them all.",
     approach:
-      "Built a Python pipeline that ingests both and treats them as one dataset — satellite imagery for cloud-formation features, the OpenWeatherMap API for the numerical environmental picture — with feature extraction over the imagery aimed at spotting cumulonimbus development early. Kept the stages modular so a model could be dropped in later, rather than building prediction in from the start.",
+      "Every ten minutes, a Python app fetches current conditions from OpenWeather and recent lightning strikes within 50 km from Weatherbit. It warns on strong wind, low pressure, thunder or a nearby strike.\n\nI also collected a month of hourly readings and trained a first random forest on them, to see whether a model could do better than fixed rules.",
     outcome:
-      "An ingestion and analysis pipeline rather than a finished predictor. It reads both sources and extracts features, but there is no trained model behind it and no alerting, so it surfaces patterns rather than forecasting from them. The honest limitation is that the machine-learning step the pipeline was shaped around was never added.",
-    tags: ["Python", "Weather APIs", "Data Analysis", "Computer Vision"],
-    image: "/projects/storm-analysis.jpg",
-    imageAlt:
-      "A weather radar composite of a large spiral storm system over the Gulf coast, rainfall intensity shaded from blue through green and yellow to red around the eye, with city names marked.",
+      "The app works as a live warning. The model doesn’t work yet, and the data shows why: only 4 of the 720 hours had heavy rain, which isn’t enough to learn from.\n\nThe fixed limits have a problem too. Pressure never fell below 1000 hPa that month and wind never reached 15 m/s, so neither would have warned about those four hours. The demo has the real data, so you can look for better limits.",
+    tags: ["Python", "scikit-learn", "pandas", "Weather APIs"],
+    image: "/projects/stormwatch.jpg",
+    imageAlt: "A month of hourly air pressure near the Polish–Belarusian border, with the four hours of heavy rain marked.",
     links: { repo: repoUrl("stormwatch-ai") },
     featured: false,
-    order: 9,
-    sections: [
-      {
-        heading: "Approach",
-        body: [
-          "Satellite imagery analysis of cloud formations.",
-          "Weather API integration for temperature, pressure and humidity.",
-          "A visual analysis pipeline for detecting atmospheric patterns.",
-          "Aimed at early identification of cumulonimbus development.",
-        ],
-      },
-      {
-        heading: "Technical Implementation",
-        body: [
-          "Python-based analysis system.",
-          "OpenWeatherMap API integration.",
-          "Satellite data ingestion and processing pipeline.",
-          "Image-based feature extraction and pattern analysis.",
-        ],
-      },
-      {
-        heading: "Challenges & Learning",
-        body: [
-          "Working with heterogeneous external APIs and data formats.",
-          "Handling and processing large satellite image datasets.",
-          "Designing the pipeline in stages so a model could be added later.",
-        ],
-      },
+    order: 12,
+    facts: [
+      { label: "Data", value: "720 hours, June to July 2025" },
+      { label: "Heavy rain", value: "4 hours" },
+      { label: "Checks", value: "Every 10 minutes" },
     ],
+    demo: "storm",
   },
   {
     slug: "portfolio-website",
-    title: "Engineering Portfolio Website",
-    category: "Software & Web",
+    title: "This Website",
+    category: "Website · Design",
     date: "February 2026 – ongoing",
-    hook: "This portfolio brings my engineering projects, experience and CV together for internship applications.",
+    hook: "The site you’re on: a split-flap departures board, and a bench of project demos that run in your browser.",
     problem:
-      "A recruiter should be able to find my CV and understand what I built on a first visit. The original site’s animations and overlapping skills sections slowed down that path.",
+      "The last version was quick to scan but didn’t show the work. You could read about a test rig, but you couldn’t try it.",
     approach:
-      "I kept the Solari split-flap board and schematic grid as references to aviation and engineering. I moved the CV and selected work to the top and made the project pages share one data source. The stack is Next.js, TypeScript and Tailwind CSS.",
+      "I kept the split-flap board, the graph paper and the breadboards, then moved the working parts of several projects into the page. The fuel calculator, the meet-up finder and the beam solver all run live.\n\nThe site is Next.js, TypeScript and Tailwind CSS. Each demo only loads when it’s needed.",
     outcome:
-      "The homepage surfaces four case studies and a direct CV download. The project archive uses the same records as the detail pages, and readers can see project images and links on touchscreens, with a keyboard or with reduced motion enabled.",
+      "The demos have automated tests that check them against textbook beam formulas and the original projects. The board is CSS and a little JavaScript, and it stays still if you’ve asked your device to reduce motion. Type something and see.",
     tags: ["Next.js", "TypeScript", "Tailwind CSS", "SVG", "Vercel"],
     image: "/projects/portfolio-website.jpg",
-    imageAlt:
-      "Portfolio homepage showing the split-flap name and MEng Aerospace Engineering above the project and CV links.",
+    imageAlt: "The home page of this website, with a split-flap departures board listing projects.",
     links: { repo: repoUrl("Portfolio-Website") },
     featured: false,
-    order: 10,
-    sections: [
-      {
-        heading: "Design Goals",
-        body: [
-          "An aerospace and electronics-inspired visual theme.",
-          "Strong typographic hierarchy for technical readability.",
-          "Animation that is purposeful rather than decorative.",
-          "Responsive across all device sizes.",
-        ],
-      },
-      {
-        heading: "Technical Stack",
-        body: [
-          "Next.js 16 with App Router and TypeScript.",
-          "Tailwind CSS v4 for utility-first styling.",
-          "A brief CSS split-flap reveal with a static display under reduced motion.",
-          "Vercel deployment with Analytics and Speed Insights.",
-        ],
-      },
-      {
-        heading: "Key Features",
-        body: [
-          "A Solari flip-board hero that flips the name into place.",
-          "Technical skills grouped with links to projects that put them into practice.",
-          "Project cards that show their imagery and links without hover, so they work on touch.",
-          "A contact form wired through the Resend API.",
-          "Reduced-motion support throughout, and images served through the Next image pipeline.",
-        ],
-      },
+    order: 13,
+    status: { label: "You’re here", tone: "live" },
+    facts: [
+      { label: "Built with", value: "Next.js, TypeScript, Tailwind CSS" },
+      { label: "Hosted on", value: "Vercel" },
     ],
+    demo: "board",
   },
-  
 ];
 
 const byOrder = (a: Project, b: Project) => a.order - b.order;
 
-/** Every project, lowest `order` first — the workshop list. */
+/** Every project, lowest `order` first. */
 export const allProjects: Project[] = [...projects].sort(byOrder);
 
-/** The homepage grid. Driven by `featured`, never a hardcoded slug list. */
+/** The homepage selection. Driven by `featured`, never a hardcoded slug list. */
 export const selectedProjects: Project[] = allProjects.filter((p) => p.featured);

@@ -6,6 +6,7 @@ import { CV } from "@/lib/links";
 
 const sections = [
   { label: "Projects", href: "/#projects" },
+  { label: "Demos", href: "/#demos" },
   { label: "Experience", href: "/#experience" },
   { label: "About", href: "/#about" },
   { label: "Contact", href: "/#contact" },
