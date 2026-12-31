@@ -1,6 +1,7 @@
 import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import Projects from "@/components/Projects";
+import TestBench from "@/components/TestBench";
 import Experience from "@/components/Experience";
 import About from "@/components/About";
 import Skills from "@/components/Skills";
@@ -14,9 +15,10 @@ export default function Home() {
       <main id="main-content" tabIndex={-1}>
         <Hero />
         <Projects />
+        <TestBench />
         <Experience />
-        <About />
         <Skills />
+        <About />
         <Contact />
       </main>
       <Footer />

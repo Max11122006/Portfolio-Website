@@ -2,7 +2,7 @@
 
 # Portfolio Website
 
-**An aerospace-themed engineering portfolio built with Next.js, TypeScript and Tailwind CSS.**
+**My engineering portfolio: a split-flap departures board and project demos that run in the browser.**
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000?style=for-the-badge&logo=nextdotjs)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=000)](https://react.dev)
@@ -15,13 +15,14 @@
 
 ## Overview
 
-An aerospace-themed portfolio for internship applications, with selected projects, experience, technical skills and a downloadable CV.
+The source for [maxdubowski.com](https://www.maxdubowski.com): projects, experience, skills and a CV, with seven demos you can use on the page.
 
 ## Highlights
 
-- **Solari split-flap display** — A brief CSS reveal with a static display under reduced motion
-- **Project archive** — Case studies and featured projects drawn from a shared data file
-- **Contact and CV** — A Resend-backed contact form and a direct PDF download
+- **Split-flap departures board**: only the tiles that change turn over, and it stays still if you prefer reduced motion
+- **Seven demos**: a finite element beam solver, my beam test rig, a tanker map, a fuel detour calculator, a meet-up finder, a month of storm data and a board you can type on
+- **Tested maths**: the demo calculations are plain TypeScript in `src/lib/demos`, checked against textbook formulas and the original projects
+- **Contact and CV**: a contact form that sends through Resend, and a PDF download
 
 ## Tech Stack
 
@@ -29,7 +30,7 @@ An aerospace-themed portfolio for internship applications, with selected project
 |-------|------|
 | Framework | Next.js 16 (App Router) |
 | UI | React 19, Tailwind CSS 4 |
-| Animation | CSS, Framer Motion |
+| Animation | CSS, Web Animations API, Framer Motion |
 | Language | TypeScript |
 | Analytics | Vercel Analytics, Speed Insights |
 | Deployment | Vercel |
@@ -53,9 +54,10 @@ Open [localhost:3000](http://localhost:3000) to view the site.
 ## Project Structure
 
 - `src/app/` contains the Next.js routes and shared styles.
-- `src/components/` contains the portfolio sections and project UI.
+- `src/components/` contains the page sections, the split-flap board (`board/`) and the demos (`demos/`).
+- `src/lib/demos/` contains the calculations behind the demos, with their tests.
 - `src/data/projects.ts` holds the project descriptions, links and display order.
-- `public/` contains the CV and project imagery.
+- `public/` contains the CV, photos and clips.
 
 ## Scripts
 
@@ -65,6 +67,7 @@ Open [localhost:3000](http://localhost:3000) to view the site.
 | `npm run build` | Production build |
 | `npm run start` | Serve production build |
 | `npm run lint` | Run ESLint |
+| `npm test` | Test the demo calculations |
 
 ---
 

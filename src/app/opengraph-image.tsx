@@ -3,10 +3,10 @@ import { ImageResponse } from "next/og";
 // Next wires this into og:image and twitter:image automatically.
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "Maksymilian Dubowski — MEng Aerospace Engineering";
+export const alt = "Maksymilian Dubowski, aerospace engineering student and founder of Packsync";
 
 // Mirrors the hero: light graph-paper ground, dark split-flap board, name in
-// white over the discipline in amber. Satori supports flexbox only — no grid.
+// white over the degree in amber and the company in green. Satori supports flexbox only — no grid.
 export default function OpenGraphImage() {
   const tile = (char: string, i: number, color: string) => (
     <div
@@ -59,6 +59,9 @@ export default function OpenGraphImage() {
           </div>
           <div style={{ display: "flex", justifyContent: "center" }}>
             {"MENG AEROSPACE ENG".split("").map((c, i) => tile(c, i, "#FFBB33"))}
+          </div>
+          <div style={{ display: "flex", justifyContent: "center" }}>
+            {"FOUNDER OF PACKSYNC".split("").map((c, i) => tile(c, i, "#6FDC8C"))}
           </div>
         </div>
 
