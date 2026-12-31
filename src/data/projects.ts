@@ -329,10 +329,10 @@ const projects: Project[] = [
     approach:
       "FuelTracker pulls live prices from the UK government’s Fuel Finder service and applies the card discount. It then charges each station for the extra fuel you’d burn getting there and back.\n\nThe app is SwiftUI, with a map, a ranked list and one tab that just tells you where to go. The calculation sits on its own with no network or storage, so it’s easy to test.",
     outcome:
-      "It searches a 10-mile radius and is set up for my 2006 Honda Civic and its 50-litre tank. You build it from source with your own API key. The demo here uses the same formula, with prices you set yourself.",
+      "It searches a 10-mile radius and is set up for my 2006 Honda Civic and its 50-litre tank. You build it from source with your own API key. The demo here uses the same formula, with stations and prices you can move around.",
     tags: ["Swift", "SwiftUI", "MapKit", "Core Data", "REST APIs"],
     image: "/projects/fueltracker.jpg",
-    imageAlt: "The FuelTracker calculation running in a browser, comparing an Esso station with a cheaper one further away.",
+    imageAlt: "FuelTracker’s calculation on a map of an invented town. Four petrol stations carry price pins, and a ring marks how far the best one is worth driving.",
     links: { repo: repoUrl("FuelTracker") },
     featured: true,
     order: 6,
@@ -671,7 +671,7 @@ const projects: Project[] = [
     problem:
       "The last version was quick to scan but didn’t show the work. You could read about a test rig, but you couldn’t try it.",
     approach:
-      "I kept the split-flap board, the graph paper and the breadboards, then moved the working parts of several projects into the page. The fuel calculator, the meet-up finder and the beam solver all run live.\n\nThe site is Next.js, TypeScript and Tailwind CSS. Each demo only loads when it’s needed.",
+      "I kept the split-flap board, the graph paper and the breadboards, then moved the working parts of several projects into the page. The fuel map, the meet-up finder and the beam solver all run live.\n\nThe site is Next.js, TypeScript and Tailwind CSS. Each demo only loads when it’s needed.",
     outcome:
       "The demos have automated tests that check them against textbook beam formulas and the original projects. The board is CSS and a little JavaScript, and it stays still if you’ve asked your device to reduce motion. Type something and see.",
     tags: ["Next.js", "TypeScript", "Tailwind CSS", "SVG", "Vercel"],

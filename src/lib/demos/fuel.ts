@@ -22,15 +22,36 @@ export interface FuelResult {
   detourCost: number;
   grossSaving: number;
   netSaving: number;
+  /** Pence per litre at this station once the detour is counted. */
+  effectivePrice: number;
+  /** How far away the station can be before the drive cancels the saving. */
+  breakEvenMiles: number;
   worthIt: boolean;
 }
 
 export function worthIt(input: FuelInput): FuelResult {
   const essoEffective = input.essoPrice - input.cardDiscount;
   const extraMiles = Math.max(0, input.altMiles - input.essoMiles);
-  const extraLitres = extraMiles * 2 * (LITRES_PER_GALLON / input.mpg);
+  const litresPerExtraMile = 2 * (LITRES_PER_GALLON / input.mpg);
+  const extraLitres = extraMiles * litresPerExtraMile;
   const detourCost = extraLitres * essoEffective;
   const grossSaving = (essoEffective - input.altPrice) * input.litres;
   const netSaving = grossSaving - detourCost;
-  return { essoEffective, extraMiles, extraLitres, detourCost, grossSaving, netSaving, worthIt: netSaving > 0 };
+  return {
+    essoEffective,
+    extraMiles,
+    extraLitres,
+    detourCost,
+    grossSaving,
+    netSaving,
+    effectivePrice: input.altPrice + detourCost / input.litres,
+    breakEvenMiles: grossSaving > 0 ? input.essoMiles + grossSaving / (litresPerExtraMile * essoEffective) : 0,
+    worthIt: netSaving > 0,
+  };
+}
+
+/** The app's map colours: within 1p of the best price is green, within 3p amber. */
+export function pinTone(effectivePrice: number, best: number): "green" | "amber" | "red" {
+  const gap = effectivePrice - best;
+  return gap <= 1 ? "green" : gap <= 3 ? "amber" : "red";
 }

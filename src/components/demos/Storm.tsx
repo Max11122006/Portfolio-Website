@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { PointerEvent } from "react";
 import { STORM_DATA } from "@/lib/demos/storm-data";
-import { DemoLayout, INK, Options, Readout, Slider, useWidth } from "./controls";
+import { DemoLayout, INK, Options, Readout, Slider, useSize } from "./controls";
 
 const HOURS = STORM_DATA.pressure.length;
 const LEFT = 42;
@@ -82,7 +82,7 @@ function Panel({
 }
 
 export default function Storm() {
-  const [ref, width] = useWidth<HTMLDivElement>();
+  const [ref, width] = useSize<HTMLDivElement>();
   const [pressure, setPressure] = useState(1000);
   const [humidity, setHumidity] = useState(100);
   const [rule, setRule] = useState<"either" | "both">("either");

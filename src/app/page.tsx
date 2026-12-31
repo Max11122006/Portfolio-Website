@@ -7,6 +7,12 @@ import About from "@/components/About";
 import Skills from "@/components/Skills";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
+import { allProjects } from "@/data/projects";
+
+// Only what the bench shows, so the rest of the copy isn't sent to the browser twice.
+const demoProjects = allProjects
+  .filter((project) => project.demo)
+  .map(({ slug, title, category, hook, image, demo }) => ({ slug, title, category, hook, image, demo }));
 
 export default function Home() {
   return (
@@ -15,7 +21,7 @@ export default function Home() {
       <main id="main-content" tabIndex={-1}>
         <Hero />
         <Projects />
-        <TestBench />
+        <TestBench projects={demoProjects} />
         <Experience />
         <Skills />
         <About />
