@@ -40,16 +40,16 @@ const repoMeta: RepoMeta[] = [
   },
   {
     slug: "storm-formation-analysis",
-    description: "Data-driven system analysing satellite imagery and weather APIs to identify early indicators of storm development.",
+    description: "Mac menu bar app that checks wind, pressure and nearby lightning, with a first model trained on a month of hourly weather.",
     category: "personal",
     language: "Python",
     languageColor: "#3572A5",
-    topics: ["weather-apis", "computer-vision", "data-analysis"],
+    topics: ["weather-apis", "scikit-learn", "menu-bar-app"],
     lastUpdated: "2025-07",
   },
   {
     slug: "crude-flow",
-    description: "Real-time global oil shipping intelligence platform with GPU-accelerated Mapbox visualisation and WebSocket data streaming.",
+    description: "Live map of the world’s oil tankers, with chokepoints, conflict zones, oil prices and news.",
     category: "personal",
     language: "TypeScript",
     languageColor: "#3178c6",
@@ -58,18 +58,28 @@ const repoMeta: RepoMeta[] = [
   },
   {
     slug: "portfolio-website",
-    description: "Aerospace-themed internship portfolio built with Next.js, TypeScript and Tailwind CSS.",
+    description: "The site you’re on, with a split-flap board and project demos that run in the browser.",
     category: "personal",
     language: "TypeScript",
     languageColor: "#3178c6",
     topics: ["nextjs", "portfolio", "typescript", "tailwind"],
-    lastUpdated: "2026-09",
+    lastUpdated: "2026-12",
+  },
+
+  {
+    slug: "fueltracker",
+    description: "iPhone app that works out whether cheaper petrol is worth the drive, using live UK prices.",
+    category: "personal",
+    language: "Swift",
+    languageColor: "#F05138",
+    topics: ["swiftui", "mapkit", "core-data"],
+    lastUpdated: "2026-04",
   },
 
   // University
   {
     slug: "beam-deflection-rig",
-    description: "Experimental rig to measure beam deflection under load and estimate Young's modulus. Arduino-based sensing with data validation.",
+    description: "Arduino firmware and results for a rig that bends a brass beam, reads the force and works out Young’s modulus.",
     category: "university",
     language: "C++",
     languageColor: "#f34b7d",
@@ -80,7 +90,7 @@ const repoMeta: RepoMeta[] = [
   // Hackathon
   {
     slug: "backed",
-    description: "Second-place Build with Gemma prototype using a simulated study prediction market and a Python backend.",
+    description: "A prediction market on finishing your coursework, with a Python backend. Second at Build with Gemma.",
     category: "hackathon",
     language: "Python",
     languageColor: "#3572A5",
@@ -89,7 +99,7 @@ const repoMeta: RepoMeta[] = [
   },
   {
     slug: "friendly",
-    description: "Mobile-first social coordination platform with automated availability matching, real-time chat, and live location features.",
+    description: "Finds when a group of friends is free, with live chat and a campus map. Fifth at RGU Hack.",
     category: "hackathon",
     language: "TypeScript",
     languageColor: "#3178c6",
@@ -111,9 +121,9 @@ const repos: Repo[] = repoMeta.map((meta) => {
 });
 
 const categories: { key: RepoCategory; label: string }[] = [
-  { key: "university", label: "University" },
-  { key: "hackathon", label: "Hackathons" },
   { key: "personal", label: "Personal" },
+  { key: "hackathon", label: "Hackathons" },
+  { key: "university", label: "University" },
 ];
 
 function RepoCard({ repo }: { repo: Repo }) {
@@ -126,17 +136,17 @@ function RepoCard({ repo }: { repo: Repo }) {
             <svg className="w-4 h-4 text-muted/40" viewBox="0 0 16 16" fill="currentColor">
               <path d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.714 1.7.75.75 0 1 1-1.072 1.05A2.495 2.495 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.708A2.486 2.486 0 0 1 4.5 9h8ZM5 12.25a.25.25 0 0 1 .25-.25h3.5a.25.25 0 0 1 .25.25v3.25a.25.25 0 0 1-.4.2l-1.45-1.087a.249.249 0 0 0-.3 0L5.4 15.7a.25.25 0 0 1-.4-.2Z" />
             </svg>
-            <h3 className="text-sm font-semibold text-foreground font-mono truncate">
+            <h2 className="text-sm font-semibold text-foreground font-mono truncate">
               {repo.name}
-            </h3>
+            </h2>
           </div>
 
-          <p className="text-xs text-muted leading-relaxed mb-4 line-clamp-2">
+          <p className="text-sm text-muted leading-relaxed mb-4">
             {repo.description}
           </p>
 
           {/* Bottom row: language + stars + date */}
-          <div className="flex items-center gap-4 text-[10px] font-mono text-muted/60">
+          <div className="flex items-center gap-4 text-xs font-mono text-muted">
             <span className="flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-full"
@@ -175,7 +185,7 @@ function RepoCard({ repo }: { repo: Repo }) {
 }
 
 export default function GitHubPage() {
-  const [activeCategory, setActiveCategory] = useState<RepoCategory>("university");
+  const [activeCategory, setActiveCategory] = useState<RepoCategory>("personal");
   const filteredRepos = repos.filter((repo) => repo.category === activeCategory);
   const activeLabel = categories.find((category) => category.key === activeCategory)?.label;
 

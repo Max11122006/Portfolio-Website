@@ -7,7 +7,8 @@
     "build": "node scripts/check-copy.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "check:copy": "node scripts/check-copy.mjs"
+    "check:copy": "node scripts/check-copy.mjs",
+    "test": "node --test src/lib/demos/*.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

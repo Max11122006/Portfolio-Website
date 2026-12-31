@@ -168,6 +168,13 @@ body {
   transform: translateY(-50%);
 }
 
+.component-tag-large {
+  padding: 5px 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: #ececec;
+}
+
 .component-tag::before { left: -5px; }
 .component-tag::after { right: -5px; }
 
@@ -271,134 +278,270 @@ section[id], #main-content {
   scroll-margin-top: 4rem;
 }
 
-/* Solari split-flap display */
-.solari-board {
-  --tile-width: clamp(12px, 3.8vw, 18px);
-  --tile-gap: 1px;
+/* ===== SPLIT-FLAP BOARD ===== */
+
+.board {
+  container-type: inline-size;
+  border: 1px solid #2c2c2c;
+  border-radius: 12px;
+  background: linear-gradient(#171717, #0e0e0e);
+  box-shadow:
+    0 24px 60px -20px rgb(26 20 16 / 45%),
+    inset 0 1px 0 rgb(255 255 255 / 7%);
+  color: #f0f0f0;
+}
+
+/* One row of tiles. --n is the tile count and --max the largest tile, so a row
+   always fits its container without wrapping. */
+.flap-row {
+  --tile: min(var(--max, 24px), calc((100cqw - var(--inset, 24px)) / var(--n) - 1px));
   display: inline-flex;
-  max-width: 100%;
-  flex-direction: column;
-  gap: 5px;
-  padding: 12px 10px;
-  border: 1px solid #333;
-  border-radius: 8px;
-  background: #111;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 18%);
+  gap: 1px;
 }
 
-.solari-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 5px calc(var(--tile-width) * 0.5);
-}
-
-.solari-word {
-  display: flex;
-  gap: var(--tile-gap);
-}
-
-.solari-flap-module {
-  width: var(--tile-width);
-  height: calc(var(--tile-width) * 1.43);
-  flex-shrink: 0;
-  perspective: 200px;
-}
-
-@media (min-width: 640px) {
-  .solari-board {
-    --tile-width: clamp(20px, 3.2vw, 36px);
-    --tile-gap: 2px;
-    gap: 6px;
-    padding: 22px 28px;
-  }
-}
-
-.solari-flap-inner {
+.flap {
   position: relative;
-  height: 100%;
+  display: inline-block;
+  width: var(--tile);
+  height: calc(var(--tile) * 1.44);
+  flex-shrink: 0;
   overflow: hidden;
-  border-radius: 3px;
-  background: #1a1a1a;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 40%);
-}
-
-.solari-half {
-  position: absolute;
-  inset-inline: 0;
-  height: 50%;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  backface-visibility: hidden;
-}
-
-.solari-half span {
-  display: block;
+  border-radius: calc(var(--tile) * 0.1);
+  background: linear-gradient(#262626 50%, #1d1d1d 50%);
+  color: inherit;
   font-family: var(--font-mono), monospace;
-  font-size: calc(var(--tile-width) * 0.79);
+  font-size: calc(var(--tile) * 0.82);
+  font-style: normal;
   font-weight: 600;
-  line-height: 1;
+  line-height: calc(var(--tile) * 1.44);
+  text-align: center;
   user-select: none;
 }
 
-.solari-top {
-  top: 0;
-  align-items: flex-end;
-}
-
-.solari-top span {
-  transform: translateY(50%);
-}
-
-.solari-bottom {
-  bottom: 0;
-  align-items: flex-start;
-}
-
-.solari-bottom span {
-  transform: translateY(-50%);
-}
-
-.solari-split-line {
+/* The hinge. */
+.flap::after {
+  content: "";
   position: absolute;
   inset-inline: 0;
-  top: 50%;
-  z-index: 5;
+  top: calc(50% - 0.5px);
   height: 1px;
-  background: rgb(0 0 0 / 60%);
+  background: rgb(0 0 0 / 75%);
 }
 
-.solari-flap-animate {
-  display: none;
+/* The falling flap. Shows the previous character while a tile turns over. */
+.flap::before {
+  content: attr(data-old);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #262626;
+  clip-path: inset(0 0 50% 0);
+  transform: rotateX(-90deg);
+  transform-origin: 50% 50%;
 }
+
+.flap-white { color: #f0f0f0; }
+.flap-amber { color: #ffbb33; }
+.flap-green { color: #6fdc8c; }
+.flap-grey { color: #a8a49c; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .solari-flap-animate {
-    display: flex;
-    z-index: 4;
-    background: #1a1a1a;
+  .flap-reveal .flap {
+    animation: flap-ink 1ms linear var(--d, 0ms) both;
   }
 
-  .solari-flap-top-out {
-    transform-origin: bottom center;
-    animation: solari-top-out 110ms ease-in var(--flip-delay) both;
-  }
-
-  .solari-flap-bottom-in {
-    transform-origin: top center;
-    animation: solari-bottom-in 110ms ease-out calc(var(--flip-delay) + 110ms) both;
+  .flap-reveal .flap::before {
+    animation: flap-drop 170ms ease-in var(--d, 0ms) both;
   }
 }
 
-@keyframes solari-top-out {
+@keyframes flap-ink {
+  from { color: transparent; }
+}
+
+@keyframes flap-drop {
   from { transform: rotateX(0deg); }
   to { transform: rotateX(-90deg); }
 }
 
-@keyframes solari-bottom-in {
-  from { transform: rotateX(90deg); }
-  to { transform: rotateX(0deg); }
+.board-link {
+  border-radius: 6px;
+  outline-offset: 4px;
+  transition: background-color 150ms;
+}
+
+.board-link:hover,
+.board-link:focus-visible {
+  background: rgb(255 187 51 / 10%);
+}
+
+.board .board-link:focus-visible {
+  outline-color: #ffbb33;
+}
+
+/* ===== PCB SECTION ===== */
+
+.pcb {
+  background-color: #10291a;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgb(212 149 106 / 26%) 1.5px, transparent 2px),
+    linear-gradient(rgb(255 255 255 / 2.5%) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 2.5%) 1px, transparent 1px);
+  background-size: 96px 96px, 24px 24px, 24px 24px;
+  color: #f3f1ea;
+}
+
+.pcb :where(a, button, input):focus-visible {
+  outline-color: #ffbb33;
+}
+
+.pcb-tab {
+  position: relative;
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid rgb(212 149 106 / 45%);
+  border-radius: 6px;
+  padding: 8px 14px;
+  background: #173a25;
+  color: #e9e5da;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.pcb-tab:hover { background: #1e4a30; }
+
+.pcb-tab[aria-selected="true"] {
+  border-color: #ffbb33;
+  background: #111;
+  color: #ffbb33;
+}
+
+/* ===== DEMO CONTROLS ===== */
+
+.demo {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+
+.demo :where(a, button, input):focus-visible {
+  outline-color: var(--color-accent);
+}
+
+.demo-range {
+  --fill: 50%;
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+
+.demo-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-copper) var(--fill), #d9d6cc var(--fill));
+}
+
+.demo-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--color-copper) var(--fill), #d9d6cc var(--fill));
+}
+
+.demo-range::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  appearance: none;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent), 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.demo-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent), 0 1px 4px rgb(0 0 0 / 25%);
+}
+
+.demo-option {
+  min-height: 40px;
+  cursor: pointer;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px 12px;
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.demo-option:hover { border-color: var(--color-accent); }
+
+.demo-option[aria-pressed="true"] {
+  border-color: var(--color-foreground);
+  background: var(--color-foreground);
+  color: #fff;
+}
+
+/* ===== SCROLL MOTION ===== */
+
+/* Decoration only. Browsers without scroll timelines, and anyone who prefers
+   reduced motion, get the finished state. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+
+    .trace-fill {
+      animation: trace-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 60% exit 10%;
+      transform-origin: top;
+    }
+  }
+}
+
+@keyframes rise {
+  from { opacity: 0.25; transform: translateY(28px); }
+}
+
+@keyframes trace-fill {
+  from { transform: scaleY(0); }
+}
+
+/* Boarding pass */
+.pass-stub {
+  position: relative;
+  background: #111;
+  color: #f0f0f0;
+}
+
+@media (min-width: 768px) {
+  .pass-stub::before,
+  .pass-stub::after {
+    content: "";
+    position: absolute;
+    right: -11px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--color-background);
+  }
+
+  .pass-stub::before { top: -11px; }
+  .pass-stub::after { bottom: -11px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

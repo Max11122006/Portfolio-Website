@@ -20,7 +20,7 @@ const SITE_URL = "https://www.maxdubowski.com";
 
 // Feeds <meta description>, og:description and twitter:description.
 const DESCRIPTION =
-  "MEng Aerospace Engineering student at Heriot-Watt University and technical co-founder of PackSync. Projects in simulation, instrumentation and software.";
+  "Aerospace engineering student at Heriot-Watt University and founder of Packsync Ltd. Projects in simulation, test rigs and software, with demos you can try in your browser.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
